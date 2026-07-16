@@ -1,0 +1,535 @@
+@model SmartRecruit.Web.Models.InterviewIndexViewModel
+@{
+    ViewData["Title"] = "Lịch phỏng vấn";
+
+    string StatusLabel(string s) => s switch
+    {
+        "Scheduled" => "Đã hẹn",
+        "Completed" => "Đã phỏng vấn",
+        "Cancelled" => "Đã huỷ",
+        _ => s
+    };
+    string StatusBadgeClass(string s) => s switch
+    {
+        "Scheduled" => "ix-badge--processing",
+        "Completed" => "ix-badge--success",
+        "Cancelled" => "ix-badge--danger",
+        _ => "ix-badge--neutral"
+    };
+    string RecommendationLabel(string r) => r switch
+    {
+        "Recommend" => "Đề xuất tuyển",
+        "Consider" => "Cân nhắc",
+        "Reject" => "Từ chối",
+        _ => "Chưa kết luận"
+    };
+
+    bool canWrite = User.IsInRole("Admin") || User.IsInRole("Recruiter");
+}
+
+@section Styles {
+    <style>
+        :root {
+            --ix-primary: #0F6E56;
+            --ix-primary-dark: #0B5443;
+            --ix-mint: #E8F5F0;
+            --ix-mint-strong: #CDEEE1;
+            --ix-spark: #5FE3B4;
+            --ix-ink: #16241F;
+            --ix-muted: #6B7B75;
+            --ix-border: #E3E8E5;
+            --ix-danger: #D64545;
+            --ix-danger-bg: #FBEAEA;
+            --ix-bg: #F7F9F8;
+            --ix-surface: #FFFFFF;
+        }
+
+        .ix-page { color: var(--ix-ink); }
+
+        .ix-eyebrow {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            font-weight: 500;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--ix-primary);
+        }
+
+        .ix-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 1.6rem;
+            letter-spacing: -0.01em;
+            margin: 0.15rem 0 0.25rem;
+        }
+
+        .ix-subtitle { color: var(--ix-muted); margin: 0; }
+
+        .ix-header-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.25rem;
+        }
+
+        .ix-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            border-radius: 8px;
+            padding: 0.55rem 1rem;
+            font-weight: 600;
+            font-size: 0.88rem;
+            border: 1px solid transparent;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.15s ease;
+        }
+        .ix-btn--sm { padding: 0.35rem 0.7rem; font-size: 0.8rem; }
+        .ix-btn--primary { background: var(--ix-primary); color: #fff; }
+        .ix-btn--primary:hover { background: var(--ix-primary-dark); color: #fff; }
+        .ix-btn--ghost { background: var(--ix-surface); color: var(--ix-ink); border-color: var(--ix-border); }
+        .ix-btn--ghost:hover { background: var(--ix-bg); color: var(--ix-ink); }
+        .ix-btn--outline-danger { background: transparent; color: var(--ix-danger); border-color: var(--ix-danger); }
+        .ix-btn--outline-danger:hover { background: var(--ix-danger-bg); color: var(--ix-danger); }
+
+        .ix-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            background: var(--ix-surface);
+            border: 1px solid var(--ix-border);
+            border-radius: 12px;
+            padding: 0.75rem 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .ix-search {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--ix-bg);
+            border: 1px solid var(--ix-border);
+            border-radius: 8px;
+            padding: 0.45rem 0.75rem;
+            flex: 1 1 240px;
+        }
+        .ix-search i { color: var(--ix-muted); }
+        .ix-search input {
+            border: none;
+            background: transparent;
+            outline: none;
+            width: 100%;
+            font-size: 0.9rem;
+        }
+
+        .ix-select {
+            border: 1px solid var(--ix-border);
+            border-radius: 8px;
+            padding: 0.45rem 0.75rem;
+            font-size: 0.88rem;
+            background: var(--ix-surface);
+        }
+
+        .ix-table-wrap {
+            background: var(--ix-surface);
+            border: 1px solid var(--ix-border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .ix-table { width: 100%; border-collapse: collapse; }
+        .ix-table th {
+            text-align: left;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--ix-muted);
+            font-weight: 500;
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid var(--ix-border);
+            background: var(--ix-bg);
+        }
+        .ix-table td {
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid var(--ix-border);
+            font-size: 0.9rem;
+            vertical-align: middle;
+        }
+        .ix-table tbody tr:last-child td { border-bottom: none; }
+        .ix-table tbody tr:hover { background: var(--ix-bg); }
+
+        .ix-name { font-weight: 600; }
+        .ix-timestamp { font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: var(--ix-muted); }
+        .ix-empty-row { text-align: center; color: var(--ix-muted); padding: 2rem 1rem; }
+
+        .ix-progress {
+            width: 90px;
+            height: 6px;
+            background: var(--ix-border);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .ix-progress__bar { height: 100%; background: var(--ix-spark); border-radius: 999px; }
+        .ix-progress-label { font-size: 0.72rem; color: var(--ix-muted); margin-top: 3px; }
+
+        .ix-badge {
+            display: inline-block;
+            padding: 0.25rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+        .ix-badge--processing { background: #FFF3DA; color: #9A6A00; }
+        .ix-badge--success { background: var(--ix-mint); color: var(--ix-primary-dark); }
+        .ix-badge--danger { background: var(--ix-danger-bg); color: var(--ix-danger); }
+        .ix-badge--neutral { background: var(--ix-bg); color: var(--ix-muted); }
+
+        .ix-pagination {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0.9rem 1rem;
+            flex-wrap: wrap;
+        }
+        .ix-pagination__info { color: var(--ix-muted); font-size: 0.85rem; }
+        .ix-pagination__pages { display: flex; gap: 0.35rem; align-items: center; }
+        .ix-page-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 32px;
+            height: 32px;
+            border-radius: 7px;
+            border: 1px solid var(--ix-border);
+            color: var(--ix-ink);
+            text-decoration: none;
+            font-size: 0.85rem;
+            padding: 0 0.4rem;
+        }
+        .ix-page-link:hover { background: var(--ix-bg); color: var(--ix-ink); }
+        .ix-page-link.is-active { background: var(--ix-primary); border-color: var(--ix-primary); color: #fff; }
+        .ix-page-link.is-disabled { opacity: 0.4; pointer-events: none; }
+
+        /* ---------- Drawer "Tiến hành phỏng vấn" ---------- */
+        .ix-drawer-overlay {
+            position: fixed; inset: 0;
+            background: rgba(15, 30, 25, 0.35);
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.2s ease;
+            z-index: 1040;
+        }
+        .ix-drawer-overlay.is-open { opacity: 1; pointer-events: auto; }
+
+        .ix-drawer {
+            position: fixed;
+            top: 0; right: 0;
+            height: 100%;
+            width: min(640px, 100%);
+            background: var(--ix-surface);
+            box-shadow: -12px 0 32px rgba(15, 30, 25, 0.12);
+            transform: translateX(100%);
+            transition: transform 0.25s ease;
+            z-index: 1050;
+            display: flex;
+            flex-direction: column;
+        }
+        .ix-drawer.is-open { transform: translateX(0); }
+
+        .ix-drawer__header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--ix-border);
+        }
+        .ix-drawer__close {
+            border: none; background: var(--ix-bg); border-radius: 8px;
+            width: 34px; height: 34px; cursor: pointer; color: var(--ix-muted);
+        }
+        .ix-drawer__close:hover { background: var(--ix-mint); color: var(--ix-primary-dark); }
+        .ix-drawer__body { padding: 1.25rem; overflow-y: auto; flex: 1; }
+        .ix-drawer__loading { color: var(--ix-muted); font-size: 0.9rem; padding: 2rem 0; text-align: center; }
+
+        /* ---------- Nội dung checklist (dùng chung với trang Conduct đầy đủ) ---------- */
+        .ix-conduct__head { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; }
+        .ix-ring { position: relative; width: 64px; height: 64px; flex-shrink: 0; }
+        .ix-ring__value {
+            position: absolute; inset: 0;
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem; font-weight: 600; color: var(--ix-primary-dark);
+        }
+        .ix-conduct__name { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.15rem; margin: 0; }
+        .ix-conduct__sub { color: var(--ix-muted); font-size: 0.85rem; margin: 0.15rem 0 0; }
+        .ix-conduct__progress-label { color: var(--ix-primary-dark); font-size: 0.8rem; font-weight: 600; margin: 0.2rem 0 0; }
+
+        .ix-panel-label {
+            display: block;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase;
+            color: var(--ix-muted); margin-bottom: 0.75rem;
+        }
+
+        .ix-checklist { display: flex; flex-direction: column; gap: 0.85rem; margin-bottom: 1.5rem; }
+        .ix-item {
+            border: 1px solid var(--ix-border);
+            border-radius: 10px;
+            padding: 0.9rem 1rem;
+            background: var(--ix-surface);
+        }
+        .ix-item--asked { border-color: var(--ix-mint-strong); background: var(--ix-mint); }
+        .ix-item__asked { display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; font-weight: 600; color: var(--ix-primary-dark); margin-bottom: 0.4rem; }
+        .ix-item__question { font-weight: 600; margin: 0 0 0.2rem; }
+        .ix-item__hint { color: var(--ix-muted); font-size: 0.85rem; margin: 0 0 0.6rem; }
+        .ix-item__row { display: grid; grid-template-columns: 1fr 180px; gap: 0.75rem; }
+        @@media (max-width: 560px) { .ix-item__row { grid-template-columns: 1fr; } }
+
+        .ix-form-group { margin-bottom: 0; }
+        .ix-label { display: block; font-size: 0.78rem; color: var(--ix-muted); margin-bottom: 0.3rem; }
+
+        .ix-conclusion {
+            border-top: 1px solid var(--ix-border);
+            padding-top: 1.25rem;
+        }
+        .ix-form-actions { margin-top: 1rem; }
+
+        .ix-empty { color: var(--ix-muted); text-align: center; padding: 1.5rem 0; }
+    </style>
+}
+
+<div class="sr-shell ix-page">
+    <div class="ix-header-row">
+        <div>
+            <span class="ix-eyebrow">Quản lý tuyển dụng</span>
+            <h2 class="ix-title">Lịch phỏng vấn</h2>
+            <p class="ix-subtitle">Theo dõi lịch hẹn, tiến hành checklist và ghi nhận kết quả — tất cả ngay tại đây.</p>
+        </div>
+
+        @if (canWrite)
+        {
+            <button type="button" class="ix-btn ix-btn--primary" data-bs-toggle="modal" data-bs-target="#scheduleModal">
+                <i class="fa-solid fa-plus"></i> Đặt lịch phỏng vấn mới
+            </button>
+        }
+    </div>
+
+    <form method="get" asp-action="Index" class="ix-toolbar">
+        <input type="hidden" name="page" value="1" />
+        <div class="ix-search">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" name="search" value="@Model.Search" placeholder="Tìm theo tên ứng viên…" />
+        </div>
+
+        <select name="status" class="ix-select" onchange="this.form.submit()">
+            <option value="" selected="@(string.IsNullOrEmpty(Model.Status) ? "selected" : null)">Tất cả trạng thái</option>
+            <option value="Scheduled" selected="@(Model.Status == "Scheduled" ? "selected" : null)">Đã hẹn</option>
+            <option value="Completed" selected="@(Model.Status == "Completed" ? "selected" : null)">Đã phỏng vấn</option>
+            <option value="Cancelled" selected="@(Model.Status == "Cancelled" ? "selected" : null)">Đã huỷ</option>
+        </select>
+
+        <button type="submit" class="ix-btn ix-btn--ghost ix-btn--sm">Lọc</button>
+    </form>
+
+    <div class="ix-table-wrap">
+        <table class="ix-table">
+            <thead>
+                <tr>
+                    <th>Ứng viên</th>
+                    <th>Vị trí</th>
+                    <th>Thời gian</th>
+                    <th>Người phụ trách</th>
+                    <th>Checklist</th>
+                    <th>Trạng thái</th>
+                    <th>Kết luận</th>
+                    <th class="text-end">Hành động</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Items.Any())
+                {
+                    <tr><td colspan="8" class="ix-empty-row">Chưa có lịch phỏng vấn nào phù hợp bộ lọc.</td></tr>
+                }
+                else
+                {
+                    @foreach (var s in Model.Items)
+                    {
+                        <tr>
+                            <td><span class="ix-name">@s.CandidateName</span></td>
+                            <td>@s.JobTitle</td>
+                            <td><span class="ix-timestamp">@s.ScheduledAt.ToString("dd/MM/yyyy HH:mm")</span></td>
+                            <td>@(s.InterviewerName ?? "—")</td>
+                            <td>
+                                @if (s.TotalQuestions > 0)
+                                {
+                                    <div class="ix-progress"><div class="ix-progress__bar" style="width:@(s.ProgressPercent)%"></div></div>
+                                    <div class="ix-progress-label">@s.AskedCount/@s.TotalQuestions câu &middot; @s.ProgressPercent%</div>
+                                }
+                                else
+                                {
+                                    <span class="ix-progress-label">Chưa có câu hỏi</span>
+                                }
+                            </td>
+                            <td><span class="ix-badge @StatusBadgeClass(s.Status)">@StatusLabel(s.Status)</span></td>
+                            <td>@RecommendationLabel(s.Recommendation)</td>
+                            <td class="text-end">
+                                <div class="d-flex gap-2 justify-content-end">
+                                    <button type="button" class="ix-btn ix-btn--primary ix-btn--sm"
+                                            onclick="openConductDrawer('@Url.Action("ConductPanel", new { id = s.Id })')">
+                                        @(s.Status == "Scheduled" ? "Tiến hành" : "Xem chi tiết")
+                                    </button>
+
+                                    @if (canWrite && s.Status == "Scheduled")
+                                    {
+                                        <form asp-action="Cancel" asp-route-id="@s.Id" method="post" class="d-inline" onsubmit="return confirm('Huỷ lịch phỏng vấn này?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="ix-btn ix-btn--outline-danger ix-btn--sm">Huỷ</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+
+        @if (Model.TotalPages > 1)
+        {
+            <div class="ix-pagination">
+                <span class="ix-pagination__info">
+                    Trang @Model.CurrentPage / @Model.TotalPages — tổng @Model.TotalCount lịch phỏng vấn
+                </span>
+                <div class="ix-pagination__pages">
+                    <a class="ix-page-link @(Model.CurrentPage <= 1 ? "is-disabled" : "")"
+                       asp-action="Index" asp-route-status="@Model.Status" asp-route-search="@Model.Search"
+                       asp-route-page="@(Model.CurrentPage - 1)" asp-route-pageSize="@Model.PageSize">‹</a>
+
+                    @{
+                        var startPage = Math.Max(1, Model.CurrentPage - 2);
+                        var endPage = Math.Min(Model.TotalPages, Model.CurrentPage + 2);
+                    }
+
+                    @for (var p = startPage; p <= endPage; p++)
+                    {
+                        <a class="ix-page-link @(p == Model.CurrentPage ? "is-active" : "")"
+                           asp-action="Index" asp-route-status="@Model.Status" asp-route-search="@Model.Search"
+                           asp-route-page="@p" asp-route-pageSize="@Model.PageSize">@p</a>
+                    }
+
+                    <a class="ix-page-link @(Model.CurrentPage >= Model.TotalPages ? "is-disabled" : "")"
+                       asp-action="Index" asp-route-status="@Model.Status" asp-route-search="@Model.Search"
+                       asp-route-page="@(Model.CurrentPage + 1)" asp-route-pageSize="@Model.PageSize">›</a>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- ---------- Drawer: Tiến hành phỏng vấn (nạp bằng fetch, không rời trang) ---------- -->
+<div class="ix-drawer-overlay" id="conductDrawerOverlay" onclick="closeConductDrawer()"></div>
+<div class="ix-drawer" id="conductDrawer" role="dialog" aria-modal="true" aria-label="Tiến hành phỏng vấn">
+    <div class="ix-drawer__header">
+        <strong>Tiến hành phỏng vấn</strong>
+        <button type="button" class="ix-drawer__close" onclick="closeConductDrawer()" aria-label="Đóng">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+    </div>
+    <div class="ix-drawer__body" id="conductDrawerBody">
+        <p class="ix-drawer__loading">Đang tải…</p>
+    </div>
+</div>
+
+<!-- ---------- Modal: Đặt lịch phỏng vấn mới ---------- -->
+@if (canWrite)
+{
+    <div class="modal fade" id="scheduleModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form asp-controller="Interview" asp-action="Schedule" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-header">
+                        <h5 class="modal-title">Đặt lịch phỏng vấn mới</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="ix-form-group mb-3">
+                            <label class="ix-label">Ứng viên</label>
+                            <select name="CandidateId" class="form-select" required>
+                                <option value="">— Chọn ứng viên —</option>
+                                @foreach (var c in Model.CandidateOptions)
+                                {
+                                    <option value="@c.Id">@c.FullName &middot; @c.JobTitle</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="ix-form-group mb-3">
+                            <label class="ix-label">Ngày giờ phỏng vấn</label>
+                            <input type="datetime-local" name="ScheduledAt" class="form-control" required />
+                        </div>
+
+                        <div class="ix-form-group mb-3">
+                            <label class="ix-label">Hình thức</label>
+                            <select name="Mode" class="form-select">
+                                <option value="Online">Online</option>
+                                <option value="Offline">Offline</option>
+                            </select>
+                        </div>
+
+                        <div class="ix-form-group">
+                            <label class="ix-label">Người phụ trách</label>
+                            <select name="InterviewerUserId" class="form-select">
+                                <option value="">— Tôi (người đang đăng nhập) —</option>
+                                @foreach (var opt in Model.InterviewerOptions)
+                                {
+                                    <option value="@opt.Id">@opt.FullName</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="ix-btn ix-btn--ghost" data-bs-dismiss="modal">Huỷ</button>
+                        <button type="submit" class="ix-btn ix-btn--primary">Lưu lịch phỏng vấn</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        function openConductDrawer(url) {
+            const drawer = document.getElementById('conductDrawer');
+            const overlay = document.getElementById('conductDrawerOverlay');
+            const body = document.getElementById('conductDrawerBody');
+
+            body.innerHTML = '<p class="ix-drawer__loading">Đang tải…</p>';
+            drawer.classList.add('is-open');
+            overlay.classList.add('is-open');
+
+            fetch(url)
+                .then(function (res) {
+                    if (!res.ok) throw new Error('Không tải được dữ liệu');
+                    return res.text();
+                })
+                .then(function (html) { body.innerHTML = html; })
+                .catch(function () {
+                    body.innerHTML = '<p class="ix-empty">Không tải được thông tin buổi phỏng vấn. Vui lòng thử lại.</p>';
+                });
+        }
+
+        function closeConductDrawer() {
+            document.getElementById('conductDrawer').classList.remove('is-open');
+            document.getElementById('conductDrawerOverlay').classList.remove('is-open');
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') closeConductDrawer();
+        });
+    </script>
+}

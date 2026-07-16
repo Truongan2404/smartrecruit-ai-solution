@@ -1,0 +1,240 @@
+@model SmartRecruit.Web.Models.InterviewScheduleViewModel
+@{
+    ViewData["Title"] = "Lên lịch phỏng vấn";
+}
+
+@section Styles {
+    <style>
+        :root {
+            --ix-primary: #0F6E56;
+            --ix-primary-dark: #0B5443;
+            --ix-mint: #E8F5F0;
+            --ix-mint-strong: #CDEEE1;
+            --ix-spark: #5FE3B4;
+            --ix-ink: #16241F;
+            --ix-muted: #6B7B75;
+            --ix-border: #E3E8E5;
+            --ix-bg: #F7F9F8;
+            --ix-surface: #FFFFFF;
+        }
+
+        .ix-schedule { color: var(--ix-ink); max-width: 640px; }
+
+        .ix-back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            color: var(--ix-muted);
+            font-size: 0.85rem;
+            text-decoration: none;
+            margin-bottom: 1.25rem;
+        }
+        .ix-back-link:hover { color: var(--ix-primary-dark); }
+
+        .ix-eyebrow {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            font-weight: 500;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--ix-primary);
+        }
+
+        .ix-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 1.6rem;
+            letter-spacing: -0.01em;
+            margin: 0.2rem 0 0.9rem;
+        }
+
+        /* Thẻ tóm tắt ứng viên đang được lên lịch */
+        .ix-candidate-card {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            background: var(--ix-mint);
+            border: 1px solid var(--ix-mint-strong);
+            border-radius: 12px;
+            padding: 0.9rem 1.1rem;
+            margin-bottom: 1.5rem;
+        }
+        .ix-candidate-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            background: var(--ix-primary);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 1.05rem;
+            flex-shrink: 0;
+        }
+        .ix-candidate-name {
+            font-weight: 700;
+            font-size: 1rem;
+            margin: 0;
+        }
+        .ix-candidate-role {
+            color: var(--ix-primary-dark);
+            font-size: 0.85rem;
+            margin: 0.1rem 0 0;
+        }
+
+        .ix-form-card {
+            background: var(--ix-surface);
+            border: 1px solid var(--ix-border);
+            border-radius: 14px;
+            padding: 1.75rem;
+            box-shadow: 0 1px 2px rgba(15, 30, 25, 0.04);
+        }
+
+        .ix-form-group { margin-bottom: 1.25rem; }
+        .ix-form-group:last-of-type { margin-bottom: 0; }
+
+        .ix-field-label {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--ix-muted);
+            margin-bottom: 0.5rem;
+        }
+        .ix-field-label i { color: var(--ix-primary); font-size: 0.85rem; }
+        .ix-field-label .req { color: #D64545; }
+
+        .ix-input,
+        .ix-select {
+            width: 100%;
+            border: 1.5px solid var(--ix-border);
+            border-radius: 9px;
+            padding: 0.65rem 0.85rem;
+            font-size: 0.95rem;
+            font-family: 'Inter', sans-serif;
+            color: var(--ix-ink);
+            background: var(--ix-surface);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .ix-input:focus,
+        .ix-select:focus {
+            outline: none;
+            border-color: var(--ix-primary);
+            box-shadow: 0 0 0 3px rgba(15, 110, 86, 0.12);
+        }
+
+        .ix-select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%236B7B75'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.24 4.5a.75.75 0 01-1.08 0l-4.24-4.5a.75.75 0 01.02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 1.1rem;
+            padding-right: 2.25rem;
+        }
+
+        .ix-hint {
+            font-size: 0.78rem;
+            color: var(--ix-muted);
+            margin-top: 0.4rem;
+        }
+
+        .ix-divider {
+            border: none;
+            border-top: 1px dashed var(--ix-border);
+            margin: 1.5rem 0;
+        }
+
+        .ix-form-actions {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .ix-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            border-radius: 9px;
+            padding: 0.65rem 1.3rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+            border: 1.5px solid transparent;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.15s ease;
+        }
+        .ix-btn--primary { background: var(--ix-primary); color: #fff; }
+        .ix-btn--primary:hover { background: var(--ix-primary-dark); color: #fff; }
+        .ix-btn--ghost { background: var(--ix-surface); color: var(--ix-muted); border-color: var(--ix-border); }
+        .ix-btn--ghost:hover { background: var(--ix-bg); color: var(--ix-ink); }
+
+        .text-danger.small { display: block; margin-top: 0.35rem; font-size: 0.8rem; }
+    </style>
+}
+
+<div class="sr-shell">
+    <a asp-controller="Candidate" asp-action="Details" asp-route-id="@Model.CandidateId" class="ix-back-link">
+        <i class="fa-solid fa-arrow-left"></i> Quay lại hồ sơ ứng viên
+    </a>
+
+    <div class="ix-schedule">
+        <span class="ix-eyebrow">Lịch phỏng vấn</span>
+        <h2 class="ix-title">Lên lịch phỏng vấn</h2>
+
+        <div class="ix-candidate-card">
+            <div class="ix-candidate-avatar">@(Model.CandidateName.Length > 0 ? Model.CandidateName[0].ToString().ToUpper() : "?")</div>
+            <div>
+                <p class="ix-candidate-name">@Model.CandidateName</p>
+                <p class="ix-candidate-role">@Model.JobTitle</p>
+            </div>
+        </div>
+
+        <div class="ix-form-card">
+            <form asp-action="Schedule" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="CandidateId" />
+
+                <div class="ix-form-group">
+                    <label class="ix-field-label"><i class="fa-regular fa-calendar"></i> Ngày giờ phỏng vấn <span class="req">*</span></label>
+                    <input type="datetime-local" name="ScheduledAt" class="ix-input"
+                           value="@Model.ScheduledAt.ToString("yyyy-MM-ddTHH:mm")" required />
+                    <span asp-validation-for="ScheduledAt" class="text-danger small"></span>
+                </div>
+
+                <div class="ix-form-group">
+                    <label class="ix-field-label"><i class="fa-solid fa-video"></i> Hình thức <span class="req">*</span></label>
+                    <select name="Mode" class="ix-select">
+                        <option value="Online" selected="@(Model.Mode == "Online" ? "selected" : null)">Online</option>
+                        <option value="Offline" selected="@(Model.Mode == "Offline" ? "selected" : null)">Offline</option>
+                    </select>
+                </div>
+
+                <div class="ix-form-group">
+                    <label class="ix-field-label"><i class="fa-regular fa-user"></i> Người phụ trách <span class="req">*</span></label>
+                    <select name="InterviewerUserId" class="ix-select">
+                        <option value="">— Tôi (người đang đăng nhập) —</option>
+                        @foreach (var opt in Model.InterviewerOptions)
+                        {
+                            <option value="@opt.Id" selected="@(Model.InterviewerUserId == opt.Id ? "selected" : null)">@opt.FullName</option>
+                        }
+                    </select>
+                    <p class="ix-hint">Để trống nếu bạn là người trực tiếp phỏng vấn.</p>
+                </div>
+
+                <hr class="ix-divider" />
+
+                <div class="ix-form-actions">
+                    <button type="submit" class="ix-btn ix-btn--primary">
+                        <i class="fa-solid fa-check"></i> Lưu lịch phỏng vấn
+                    </button>
+                    <a asp-controller="Candidate" asp-action="Details" asp-route-id="@Model.CandidateId" class="ix-btn ix-btn--ghost">Huỷ</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

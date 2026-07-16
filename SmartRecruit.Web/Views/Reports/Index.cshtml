@@ -1,0 +1,112 @@
+@model SmartRecruit.Web.Models.CandidateReportViewModel
+@{
+    ViewData["Title"] = "Báo cáo ứng viên";
+}
+
+<div class="sr-shell">
+    <div class="sr-header-row">
+        <div>
+            <span class="sr-eyebrow">Báo cáo</span>
+            <h2 class="sr-title">Danh sách ứng viên</h2>
+        </div>
+        <a asp-action="ExportExcel"
+           asp-route-jobDescriptionId="@Model.Filter.JobDescriptionId"
+           asp-route-status="@Model.Filter.Status"
+           asp-route-fromDate="@Model.Filter.FromDate?.ToString("yyyy-MM-dd")"
+           asp-route-toDate="@Model.Filter.ToDate?.ToString("yyyy-MM-dd")"
+           class="sr-btn sr-btn--primary">
+            Xuất Excel
+        </a>
+    </div>
+
+    <form method="get" asp-action="Index" class="sr-toolbar mb-3">
+        <div class="row g-2 w-100">
+            <div class="col-md-3">
+                <select name="jobDescriptionId" class="sr-select w-100" onchange="this.form.submit()">
+                    <option value="">Tất cả vị trí</option>
+                    @foreach (var jd in Model.JobDescriptions)
+                    {
+                        <option value="@jd.Id" selected="@(Model.Filter.JobDescriptionId == jd.Id ? "selected" : null)">@jd.Title</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="sr-select w-100" onchange="this.form.submit()">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="Pending" selected="@(Model.Filter.Status == "Pending" ? "selected" : null)">Chưa xử lý</option>
+                    <option value="Processing" selected="@(Model.Filter.Status == "Processing" ? "selected" : null)">Đang xử lý</option>
+                    <option value="Completed" selected="@(Model.Filter.Status == "Completed" ? "selected" : null)">Hoàn tất</option>
+                    <option value="Failed" selected="@(Model.Filter.Status == "Failed" ? "selected" : null)">Lỗi</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <input type="date" name="fromDate" class="form-control" value="@Model.Filter.FromDate?.ToString("yyyy-MM-dd")" onchange="this.form.submit()" />
+            </div>
+            <div class="col-md-3">
+                <input type="date" name="toDate" class="form-control" value="@Model.Filter.ToDate?.ToString("yyyy-MM-dd")" onchange="this.form.submit()" />
+            </div>
+        </div>
+    </form>
+
+    <div class="sr-result-info">
+        <span>@Model.TotalCount ứng viên phù hợp bộ lọc</span>
+        <span class="sr-sort-current">Điểm trung bình @Model.AverageScore</span>
+    </div>
+
+    <div class="sr-table-wrap mt-2">
+        <table class="sr-table">
+            <thead>
+                <tr>
+                    <th>Họ tên</th>
+                    <th>Vị trí</th>
+                    <th>Điểm</th>
+                    <th>Trạng thái</th>
+                    <th>Ngày nộp</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.PreviewRows.Any())
+                {
+                    <tr><td colspan="5" class="sr-empty-row">Không có ứng viên nào phù hợp bộ lọc.</td></tr>
+                }
+                else
+                {
+                    @foreach (var row in Model.PreviewRows)
+                    {
+                        <tr>
+                            <td><span class="sr-name">@row.FullName</span></td>
+                            <td>@row.JobTitle</td>
+                            <td>@(row.Score?.ToString() ?? "—")</td>
+                            <td>
+                                @{
+                                    var badgeClass = row.Status switch
+                                    {
+                                        "Completed" => "sr-badge--success",
+                                        "Processing" => "sr-badge--processing",
+                                        "Failed" => "sr-badge--danger",
+                                        _ => "sr-badge--neutral"
+                                    };
+                                    var badgeText = row.Status switch
+                                    {
+                                        "Completed" => "hoàn tất",
+                                        "Processing" => "đang xử lý",
+                                        "Failed" => "lỗi",
+                                        "Pending" => "chưa xử lý",
+                                        _ => row.Status
+                                    };
+                                }
+                                <span class="sr-badge @badgeClass">@badgeText</span>
+                            </td>
+                            <td><span class="sr-timestamp">@row.CreatedAt.ToString("dd/MM/yyyy HH:mm")</span></td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.TotalCount > 50)
+    {
+        <p class="sr-counter mt-2">Chỉ hiển thị 50 dòng đầu để xem trước — file Excel xuất ra sẽ có đầy đủ @Model.TotalCount dòng.</p>
+    }
+</div>

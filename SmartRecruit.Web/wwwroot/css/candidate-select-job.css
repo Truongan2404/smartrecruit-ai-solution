@@ -1,0 +1,246 @@
+/* ==========================================================================
+   candidate-select-job.css
+   Chỉ dùng cho Views/Candidate/SelectJob.cshtml — toàn bộ selector có
+   prefix "cd-" nên không đụng tới sr-*, sidebar-*, app-* ở nơi khác.
+   ========================================================================== */
+
+.cd-select-job {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* ---- Thanh tìm & sắp xếp ---- */
+
+.cd-filter-card {
+    background: #fff;
+    border: 1px solid var(--srl-border, #E4E6EE);
+    border-radius: 14px;
+    padding: 14px 16px;
+}
+
+.cd-filter-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.cd-search-input {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #F5F6FA;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    padding: 10px 14px;
+}
+
+.cd-search-input i {
+    color: #9AA0B4;
+    font-size: 14px;
+}
+
+.cd-search-input input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    outline: none;
+    font-family: 'Inter', sans-serif;
+    font-size: 13.5px;
+    color: var(--srl-text, #101323);
+}
+
+.cd-search-input input::placeholder {
+    color: #9AA0B4;
+}
+
+.cd-sort-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.cd-sort-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #9AA0B4;
+    white-space: nowrap;
+}
+
+.cd-sort-select {
+    border: 1px solid var(--srl-border, #E4E6EE);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--srl-text, #101323);
+    background: #fff;
+    min-width: 140px;
+}
+
+.cd-btn-filter {
+    border: 1px solid var(--srl-border, #E4E6EE);
+    background: #fff;
+    border-radius: 10px;
+    padding: 10px 20px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--srl-text, #101323);
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.cd-btn-filter:hover {
+    background: #F5F6FA;
+}
+
+/* ---- Thanh kết quả ---- */
+
+.cd-result-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 4px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    color: var(--srl-text-soft, #5B6178);
+}
+
+.cd-result-bar__sort {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: #9AA0B4;
+}
+
+.cd-result-bar__sort i {
+    margin-right: 4px;
+}
+
+/* ---- Bảng vị trí ---- */
+
+.cd-job-table-wrap {
+    background: #fff;
+    border: 1px solid var(--srl-border, #E4E6EE);
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.cd-job-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.cd-job-table thead tr {
+    background: #F5F6FA;
+}
+
+.cd-job-table th {
+    text-align: left;
+    padding: 12px 20px;
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #9AA0B4;
+}
+
+.cd-job-table td {
+    padding: 16px 20px;
+    border-top: 1px solid var(--srl-border, #E4E6EE);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    vertical-align: middle;
+}
+
+.cd-job-title-link {
+    color: var(--srl-text, #101323);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.cd-job-title-link:hover {
+    color: var(--srl-primary, #3557FF);
+}
+
+.cd-candidate-pill {
+    display: inline-block;
+    background: var(--srl-primary-soft, rgba(53, 87, 255, 0.12));
+    color: var(--srl-primary, #3557FF);
+    font-family: 'Inter', sans-serif;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 999px;
+}
+
+.cd-date-cell {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--srl-text-soft, #5B6178);
+}
+
+.cd-view-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid var(--srl-border, #E4E6EE);
+    color: var(--srl-text-soft, #5B6178);
+    text-decoration: none;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.cd-view-btn:hover {
+    background: var(--srl-primary, #3557FF);
+    border-color: var(--srl-primary, #3557FF);
+    color: #fff;
+}
+
+.cd-empty-row {
+    text-align: center;
+    padding: 32px 20px;
+    color: #9AA0B4;
+    font-family: 'Inter', sans-serif;
+    font-size: 13.5px;
+}
+
+@media (max-width: 767.98px) {
+    .cd-filter-row {
+        flex-wrap: wrap;
+    }
+
+    .cd-search-input {
+        flex-basis: 100%;
+    }
+
+    .cd-job-table thead {
+        display: none;
+    }
+
+    .cd-job-table, .cd-job-table tbody, .cd-job-table tr, .cd-job-table td {
+        display: block;
+        width: 100%;
+    }
+
+    .cd-job-table tr {
+        padding: 12px 16px;
+    }
+
+    .cd-job-table td {
+        border-top: none;
+        padding: 4px 0;
+    }
+
+    .cd-view-btn {
+        margin-top: 8px;
+    }
+}

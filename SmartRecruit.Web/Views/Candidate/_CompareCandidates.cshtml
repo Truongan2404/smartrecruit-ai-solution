@@ -1,0 +1,56 @@
+@model List<SmartRecruit.Web.Models.CandidateCompareItemViewModel>
+@{
+    int? topScore = Model.Any() ? Model.Max(c => c.Score) : null;
+    string ScoreClass(int? score) => score switch
+    {
+        null => "",
+        >= 80 => "is-high",
+        >= 50 => "is-mid",
+        _ => "is-low"
+    };
+}
+
+<div class="sr-card sr-compare">
+    <div class="sr-compare__header">
+        <div>
+            <span class="sr-eyebrow">So sánh @Model.Count ứng viên</span>
+            <h3 class="sr-compare__title">@ViewBag.JobTitle</h3>
+        </div>
+        <button type="button" class="sr-btn sr-btn--ghost sr-btn--sm" id="closeCompareBtn">Xóa so sánh</button>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <p class="sr-empty-row">Chưa có ứng viên nào được chấm điểm để so sánh.</p>
+    }
+    else
+    {
+        <div class="sr-compare__track">
+            @foreach (var c in Model)
+            {
+                bool isTop = c.Score.HasValue && c.Score == topScore;
+                <div class="sr-compare__card @(isTop ? "is-top" : "")">
+                    @if (isTop)
+                    {
+                        <span class="sr-compare__flag">Điểm cao nhất</span>
+                    }
+                    <div class="sr-compare__name">@c.FullName</div>
+                    <div class="sr-compare__score @ScoreClass(c.Score)">
+                        @(c.Score?.ToString() ?? "—")<span class="sr-compare__score-max">/100</span>
+                    </div>
+
+                    <div class="sr-compare__section sr-compare__section--pros">
+                        <span class="sr-compare__label">Ưu điểm</span>
+                        <p>@string.Join(", ", c.Pros)</p>
+                    </div>
+                    <div class="sr-compare__section sr-compare__section--cons">
+                        <span class="sr-compare__label">Nhược điểm</span>
+                        <p>@string.Join(", ", c.Cons)</p>
+                    </div>
+
+                    <a asp-action="Details" asp-route-id="@c.Id" class="sr-btn sr-btn--outline sr-btn--sm sr-compare__link">Xem chi tiết</a>
+                </div>
+            }
+        </div>
+    }
+</div>

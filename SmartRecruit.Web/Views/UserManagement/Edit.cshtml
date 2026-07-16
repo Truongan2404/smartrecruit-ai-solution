@@ -1,0 +1,183 @@
+@model SmartRecruit.Web.Models.EditUserViewModel
+@{
+    ViewData["Title"] = "Chỉnh sửa người dùng";
+}
+
+<style>
+.sr-page-header{
+    max-width:720px;
+    margin:40px auto 24px;
+    text-align:center;
+}
+
+.sr-breadcrumb{
+    display:inline-block;
+    padding:6px 14px;
+    margin-bottom:12px;
+    border-radius:999px;
+    background:#edf4ff;
+    color:#5b6b8a;
+    font-size:.78rem;
+    font-weight:700;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+}
+
+.sr-page-header h1{
+    margin:0;
+    font-size:2rem;
+    font-weight:800;
+    color:#16213d;
+    letter-spacing:-.03em;
+}
+
+.sr-form-card{
+    max-width:720px;
+    margin:0 auto 60px;
+    background:#fff;
+    border:1px solid #e6ebf3;
+    border-radius:22px;
+    padding:40px;
+    box-shadow:0 15px 40px rgba(16,24,40,.08);
+}
+
+.sr-form-group{
+    margin-bottom:22px;
+}
+
+.sr-form-group label{
+    display:block;
+    margin-bottom:8px;
+    font-weight:700;
+    color:#24334d;
+}
+
+.sr-input{
+    width:100%;
+    height:52px;
+    padding:0 16px;
+    border:1px solid #d8e0ec;
+    border-radius:14px;
+    font-size:.95rem;
+    transition:all .25s ease;
+    box-sizing:border-box;
+    background:#fff;
+}
+
+.sr-input:hover{
+    border-color:#bcc8da;
+}
+
+.sr-input:focus{
+    outline:none;
+    border-color:#223360;
+    box-shadow:0 0 0 4px rgba(34,51,96,.12);
+}
+
+.sr-form-actions{
+    display:flex;
+    justify-content:flex-end;
+    gap:14px;
+    margin-top:34px;
+    padding-top:24px;
+    border-top:1px solid #eef2f7;
+}
+
+.sr-btn{
+    min-width:150px;
+    height:46px;
+    border-radius:12px;
+    font-weight:700;
+    transition:.2s;
+}
+
+.sr-btn:hover{
+    transform:translateY(-1px);
+}
+
+.text-danger{
+    display:block;
+    margin-top:6px;
+    font-size:.82rem;
+}
+
+.validation-summary-errors{
+    margin-bottom:18px;
+    padding:14px 18px;
+    border-radius:12px;
+    background:#fff4f4;
+    border:1px solid #ffd4d4;
+}
+
+@@media (max-width:768px){
+
+.sr-page-header{
+    margin:24px 18px;
+    text-align:left;
+}
+
+.sr-form-card{
+    margin:0 18px 40px;
+    padding:24px;
+}
+
+.sr-form-actions{
+    flex-direction:column-reverse;
+}
+
+.sr-btn{
+    width:100%;
+}
+
+}
+</style>
+
+<div class="sr-page-header">
+    <div>
+        <div class="sr-breadcrumb">
+            Quản trị hệ thống / Người dùng
+        </div>
+
+        <h1>Chỉnh sửa người dùng</h1>
+    </div>
+</div>
+
+<div class="sr-form-card">
+
+    <form asp-action="Edit" method="post">
+
+        <input type="hidden" asp-for="Id" />
+
+        <div asp-validation-summary="All" class="text-danger"></div>
+
+        <div class="sr-form-group">
+            <label asp-for="FullName"></label>
+            <input asp-for="FullName" class="sr-input" />
+            <span asp-validation-for="FullName" class="text-danger"></span>
+        </div>
+
+        <div class="sr-form-group">
+            <label asp-for="Email"></label>
+            <input asp-for="Email" class="sr-input" />
+            <span asp-validation-for="Email" class="text-danger"></span>
+        </div>
+
+        <div class="sr-form-actions">
+            <a asp-action="Index" class="sr-btn sr-btn--ghost">
+                Hủy
+            </a>
+
+            <button type="submit" class="sr-btn sr-btn--primary">
+                Lưu thay đổi
+            </button>
+        </div>
+
+    </form>
+
+</div>
+
+@section Scripts{
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

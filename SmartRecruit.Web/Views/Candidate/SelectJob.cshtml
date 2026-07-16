@@ -1,0 +1,82 @@
+@model List<SmartRecruit.Web.Models.JobDescriptionCandidateSummaryViewModel>
+@{
+    ViewData["Title"] = "Chọn vị trí xem ứng viên";
+    string currentSearch = ViewBag.SearchTerm ?? "";
+    string currentSort = ViewBag.SortBy ?? "";
+
+    string SortLabel(string sort) => sort switch
+    {
+        "oldest" => "Cũ nhất",
+        "title" => "Tên A-Z",
+        _ => "Mới nhất"
+    };
+}
+
+<div class="cd-select-job">
+    <div class="cd-filter-card">
+        <form method="get" asp-action="SelectJob" class="cd-filter-row">
+            <div class="cd-search-input">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" name="searchTerm" placeholder="Tìm theo tên vị trí..." value="@currentSearch" />
+            </div>
+            <div class="cd-sort-group">
+                <span class="cd-sort-label">Sắp xếp</span>
+                <select name="sortBy" class="cd-sort-select" onchange="this.form.submit()">
+                    <option value="" selected="@(string.IsNullOrEmpty(currentSort) ? "selected" : null)">Mới nhất</option>
+                    <option value="oldest" selected="@(currentSort == "oldest" ? "selected" : null)">Cũ nhất</option>
+                    <option value="title" selected="@(currentSort == "title" ? "selected" : null)">Tên A-Z</option>
+                </select>
+            </div>
+            <button type="submit" class="cd-btn-filter">Lọc</button>
+        </form>
+    </div>
+
+    <div class="cd-result-bar">
+        <span>@(Model?.Count ?? 0) kết quả</span>
+        <span class="cd-result-bar__sort"><i class="fa-solid fa-arrow-up-wide-short"></i> sắp xếp: @SortLabel(currentSort)</span>
+    </div>
+
+    <div class="cd-job-table-wrap">
+        <table class="cd-job-table">
+            <thead>
+                <tr>
+                    <th>Vị trí</th>
+                    <th>Ứng viên</th>
+                    <th>Ngày tạo</th>
+                    <th class="text-end">Hành động</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model == null || !Model.Any())
+                {
+                    <tr>
+                        <td colspan="4" class="cd-empty-row">Chưa có vị trí tuyển dụng nào phù hợp.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var job in Model)
+                    {
+                        <tr>
+                            <td>
+                                <a asp-action="Index" asp-route-jobDescriptionId="@job.Id" class="cd-job-title-link">
+                                    @job.Title
+                                </a>
+                            </td>
+                            <td>
+                                <span class="cd-candidate-pill">@job.CandidateCount ứng viên</span>
+                            </td>
+                            <td class="cd-date-cell">@job.CreatedAt.ToString("dd/MM/yyyy")</td>
+                            <td class="text-end">
+                                <a asp-action="Index" asp-route-jobDescriptionId="@job.Id"
+                                   class="cd-view-btn" title="Xem ứng viên">
+                                    <i class="fa-solid fa-arrow-right"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

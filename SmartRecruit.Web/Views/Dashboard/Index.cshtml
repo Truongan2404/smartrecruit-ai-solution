@@ -1,0 +1,268 @@
+@model SmartRecruit.Web.Models.DashboardViewModel
+@using SmartRecruit.Web.Models
+@{
+    ViewData["Title"] = "Tổng quan";
+
+    int totalStatus = Model.CompletedCount + Model.ProcessingCount + Model.ErrorCount;
+    double pct(int n) => totalStatus == 0 ? 0 : Math.Round(n * 100.0 / totalStatus, 0);
+}
+
+@functions {
+    string TimeAgo(DateTime timestamp)
+    {
+        var span = DateTime.Now - timestamp;
+        if (span.TotalMinutes < 1) return "Vừa xong";
+        if (span.TotalMinutes < 60) return $"{(int)span.TotalMinutes} phút trước";
+        if (span.TotalHours < 24) return $"{(int)span.TotalHours} giờ trước";
+        return $"{(int)span.TotalDays} ngày trước";
+    }
+}
+
+<style>
+    :root {
+        --clr-ink: #111827;
+        --clr-muted: #6b7280;
+        --clr-border: #eceef1;
+        --clr-green: #16a34a;
+        --clr-green-bg: #dcfce7;
+        --clr-orange: #d97706;
+        --clr-orange-bg: #fef3c7;
+        --clr-red: #dc2626;
+        --clr-red-bg: #fee2e2;
+        --clr-card: #ffffff;
+    }
+
+    .dash-page { color: var(--clr-ink); }
+
+    .stat-card {
+        border-radius: 16px;
+        padding: 20px 22px;
+        background: var(--clr-card);
+        border: 1px solid var(--clr-border);
+        height: 100%;
+    }
+    .stat-card.tone-orange { background: var(--clr-orange-bg); border-color: transparent; }
+    .stat-card.tone-green { background: var(--clr-green-bg); border-color: transparent; }
+
+    .stat-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--clr-muted);
+        font-size: 0.9rem;
+        margin-bottom: 10px;
+    }
+    .stat-card.tone-orange .stat-label { color: #92400e; }
+    .stat-card.tone-green .stat-label { color: #14532d; }
+
+    .stat-value {
+        font-size: 2rem;
+        font-weight: 700;
+        line-height: 1;
+    }
+    .stat-value .stat-sub {
+        font-size: 1.1rem;
+        font-weight: 400;
+        color: var(--clr-muted);
+    }
+
+    .panel {
+        border-radius: 16px;
+        background: var(--clr-card);
+        border: 1px solid var(--clr-border);
+        padding: 22px;
+        height: 100%;
+    }
+    .panel h5 {
+        font-size: 1.05rem;
+        font-weight: 600;
+        margin-bottom: 18px;
+    }
+
+    .status-row { margin-bottom: 16px; }
+    .status-row:last-child { margin-bottom: 0; }
+    .status-row .status-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.92rem;
+        margin-bottom: 6px;
+    }
+    .status-dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        margin-right: 8px;
+    }
+    .status-bar {
+        height: 6px;
+        border-radius: 999px;
+        background: #f1f2f4;
+        overflow: hidden;
+    }
+    .status-bar > span {
+        display: block;
+        height: 100%;
+        border-radius: 999px;
+    }
+
+    .top-candidate-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--clr-border);
+        text-decoration: none;
+        color: inherit;
+    }
+    .top-candidate-row:last-child { border-bottom: none; }
+    .top-candidate-row:hover { color: var(--clr-ink); }
+    .top-candidate-name { font-weight: 500; }
+    .top-candidate-score { color: var(--clr-green); font-weight: 700; }
+
+    .activity-item {
+        display: flex;
+        gap: 12px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--clr-border);
+    }
+    .activity-item:last-child { border-bottom: none; }
+    .activity-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: 0.85rem;
+    }
+    .activity-icon.completed { background: var(--clr-green-bg); color: var(--clr-green); }
+    .activity-icon.uploaded { background: #eef2ff; color: #4338ca; }
+    .activity-icon.error { background: var(--clr-red-bg); color: var(--clr-red); }
+    .activity-text { font-size: 0.92rem; }
+    .activity-time { font-size: 0.8rem; color: var(--clr-muted); margin-top: 2px; }
+</style>
+
+<div class="dash-page">
+    <h2 class="mb-4">Tổng quan hệ thống tuyển dụng</h2>
+
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-label"><i class="bi bi-folder2"></i> Tổng CV đã nộp</div>
+                <div class="stat-value">@Model.TotalCandidates</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-card tone-orange">
+                <div class="stat-label"><i class="bi bi-clock"></i> Đang xử lý</div>
+                <div class="stat-value">@Model.ProcessingCount</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-label"><i class="bi bi-bar-chart"></i> Điểm trung bình</div>
+                <div class="stat-value">@Model.AverageScore <span class="stat-sub">/ 100</span></div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-card tone-green">
+                <div class="stat-label"><i class="bi bi-check-circle"></i> Đạt từ 70 điểm</div>
+                <div class="stat-value">@Model.PassedPercentage%</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-lg-6">
+            <div class="panel">
+                <h5>Ứng viên theo trạng thái</h5>
+
+                <div class="status-row">
+                    <div class="status-top">
+                        <span><span class="status-dot" style="background: var(--clr-green)"></span>Hoàn tất</span>
+                        <span>@Model.CompletedCount</span>
+                    </div>
+                    <div class="status-bar"><span style="width:@(pct(Model.CompletedCount))%; background: var(--clr-green)"></span></div>
+                </div>
+
+                <div class="status-row">
+                    <div class="status-top">
+                        <span><span class="status-dot" style="background: var(--clr-orange)"></span>Đang xử lý</span>
+                        <span>@Model.ProcessingCount</span>
+                    </div>
+                    <div class="status-bar"><span style="width:@(pct(Model.ProcessingCount))%; background: var(--clr-orange)"></span></div>
+                </div>
+
+                <div class="status-row">
+                    <div class="status-top">
+                        <span><span class="status-dot" style="background: var(--clr-red)"></span>Lỗi</span>
+                        <span>@Model.ErrorCount</span>
+                    </div>
+                    <div class="status-bar"><span style="width:@(pct(Model.ErrorCount))%; background: var(--clr-red)"></span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="panel">
+                <h5>Top 5 điểm cao nhất</h5>
+                @if (!Model.TopCandidates.Any())
+                {
+                    <p class="text-muted mb-0">Chưa có ứng viên nào được chấm điểm.</p>
+                }
+                else
+                {
+                    @foreach (var c in Model.TopCandidates)
+                    {
+                        <a class="top-candidate-row" asp-controller="Candidate" asp-action="Details" asp-route-id="@c.Id">
+                            <span class="top-candidate-name">@c.FullName</span>
+                            <span class="top-candidate-score">@c.Score</span>
+                        </a>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-12">
+            <div class="panel">
+                <h5>Hoạt động gần đây</h5>
+                @if (!Model.RecentActivities.Any())
+                {
+                    <p class="text-muted mb-0">Chưa có hoạt động nào gần đây.</p>
+                }
+                else
+                {
+                    @foreach (var a in Model.RecentActivities)
+                    {
+                        var iconClass = a.Type switch
+                        {
+                            RecentActivityType.Completed => "completed",
+                            RecentActivityType.Uploaded => "uploaded",
+                            RecentActivityType.Error => "error",
+                            _ => "completed"
+                        };
+                        var icon = a.Type switch
+                        {
+                            RecentActivityType.Completed => "bi-check-lg",
+                            RecentActivityType.Uploaded => "bi-arrow-up",
+                            RecentActivityType.Error => "bi-x-lg",
+                            _ => "bi-check-lg"
+                        };
+                        <div class="activity-item">
+                            <span class="activity-icon @iconClass"><i class="bi @icon"></i></span>
+                            <div>
+                                <div class="activity-text">@a.Message</div>
+                                <div class="activity-time">@TimeAgo(a.Timestamp)</div>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>

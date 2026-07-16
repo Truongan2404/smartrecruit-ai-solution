@@ -1,0 +1,39 @@
+@model SmartRecruit.Web.Models.LoginViewModel
+@{
+    ViewData["Title"] = "Đăng nhập";
+    Layout = "_Layout"; 
+}
+
+<div class="sr-login-container">
+    <div class="sr-login-box">
+        <div class="login-header">
+            <h2>Chào mừng trở lại</h2>
+            <p>Đăng nhập vào hệ thống quản trị SmartRecruit</p>
+        </div>
+
+        <form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="sr-form-group">
+                <label asp-for="Email" class="sr-label"></label>
+                <input asp-for="Email" class="sr-input" placeholder="name@company.com" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+
+            <div class="sr-form-group">
+                <label asp-for="Password" class="sr-label"></label>
+                <input asp-for="Password" class="sr-input" placeholder="••••••••" />
+                <span asp-validation-for="Password" class="text-danger"></span>
+            </div>
+
+            <div class="sr-form-group-flex">
+                <label class="sr-checkbox">
+                    <input asp-for="RememberMe" /> Ghi nhớ tôi
+                </label>
+                <a href="#" class="forgot-pass">Quên mật khẩu?</a>
+            </div>
+
+            <button type="submit" class="sr-btn-primary">Đăng nhập ngay</button>
+        </form>
+    </div>
+</div>

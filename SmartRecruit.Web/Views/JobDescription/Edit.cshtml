@@ -1,0 +1,87 @@
+@model SmartRecruit.Web.Models.JobDescriptionViewModel
+@{
+    ViewData["Title"] = "Sửa JD";
+}
+
+<div class="sr-shell" style="max-width: 1080px;">
+    <a asp-action="Index" class="sr-back-link">‹ Quay lại danh sách</a>
+
+    <span class="sr-eyebrow">Hồ sơ mô tả công việc</span>
+    <h2 class="sr-title">Sửa mô tả công việc</h2>
+    <p class="sr-subtitle">Thay đổi nội dung sẽ áp dụng cho các lượt chấm điểm AI tiếp theo, không ảnh hưởng đến ứng viên đã được đánh giá trước đó.</p>
+
+    <div class="sr-meta-row">
+        <span class="sr-meta-chip"><i class="fa-regular fa-clock"></i> Tạo lúc @Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</span>
+        <a asp-controller="Candidate" asp-action="Index" asp-route-jobDescriptionId="@Model.Id" class="sr-meta-chip">
+            <i class="fa-regular fa-user"></i> @Model.CandidateCount ứng viên đã đánh giá theo JD này
+        </a>
+        @if (Model.CandidateCount > 0)
+        {
+            <span class="sr-meta-chip is-warning"><i class="fa-solid fa-triangle-exclamation"></i> Sửa nội dung sẽ không chấm lại các ứng viên cũ</span>
+        }
+    </div>
+
+    <div class="sr-form-shell">
+        <div class="sr-card sr-panel">
+            <form asp-action="Edit" method="post" id="jdForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Id" />
+
+                <div class="sr-form-group">
+                    <label asp-for="Title" class="sr-label"></label>
+                    <input asp-for="Title" class="form-control" autocomplete="off" />
+                    <span asp-validation-for="Title" class="text-danger"></span>
+                </div>
+
+                <div class="sr-form-group">
+                    <label asp-for="Content" class="sr-label"></label>
+                    <textarea asp-for="Content" class="form-control" id="jdContent"></textarea>
+                    <span asp-validation-for="Content" class="text-danger"></span>
+                    <div class="sr-field-foot">
+                        <span></span>
+                        <span class="sr-counter" id="jdCounter">0 từ</span>
+                    </div>
+                </div>
+
+                <div class="sr-form-actions">
+                    <button type="submit" class="sr-btn sr-btn--primary">Cập nhật</button>
+                    <a asp-action="Index" class="sr-btn sr-btn--ghost">Huỷ</a>
+                </div>
+            </form>
+        </div>
+
+        <aside class="sr-card sr-aside">
+            <span class="sr-aside-eyebrow">// gợi ý cho AI chấm điểm chính xác hơn</span>
+            <h6>JD càng cụ thể, điểm càng đáng tin</h6>
+            <ul class="sr-tip-list">
+                <li>Mô tả rõ trách nhiệm công việc chính, không chỉ chức danh</li>
+                <li>Tách riêng kỹ năng <strong>bắt buộc</strong> và kỹ năng <strong>ưu tiên</strong></li>
+                <li>Ghi rõ số năm kinh nghiệm tối thiểu</li>
+                <li>Nêu cụ thể công nghệ / stack (VD: .NET 8, PostgreSQL, Semantic Kernel)</li>
+                <li>Nêu cấp bậc (Junior / Mid / Senior) để AI hiệu chỉnh thang điểm</li>
+            </ul>
+            <p class="sr-aside-note">
+                <strong>Lưu ý:</strong> JD này @(Model.CandidateCount > 0 ? $"đã được dùng để chấm {Model.CandidateCount} ứng viên" : "chưa được dùng để chấm ứng viên nào"). Kết quả cũ vẫn giữ nguyên sau khi sửa.
+            </p>
+        </aside>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var textarea = document.getElementById('jdContent');
+            var counter = document.getElementById('jdCounter');
+
+            function updateCounter() {
+                var text = textarea.value.trim();
+                var words = text.length ? text.split(/\s+/).length : 0;
+                counter.textContent = words + ' từ';
+                counter.classList.toggle('is-empty', words === 0);
+            }
+
+            textarea.addEventListener('input', updateCounter);
+            updateCounter();
+        })();
+    </script>
+}

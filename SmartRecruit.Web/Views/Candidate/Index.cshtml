@@ -1,0 +1,362 @@
+@model List<SmartRecruit.Web.Models.CandidateViewModel>
+@{
+    ViewData["Title"] = "Danh sách ứng viên";
+    int jobDescriptionId = ViewBag.JobDescriptionId;
+    string currentSearch = ViewBag.SearchTerm ?? "";
+    string currentSort = ViewBag.SortBy ?? "";
+    int currentPage = ViewBag.CurrentPage ?? 1;
+    int totalPages = ViewBag.TotalPages ?? 1;
+    bool canEdit = User.IsInRole("Admin") || User.IsInRole("Recruiter");
+
+    string ScoreClass(int? score) => score switch
+    {
+        null => "",
+        >= 80 => "is-high",
+        >= 50 => "is-mid",
+        _ => "is-low"
+    };
+}
+
+<div class="sr-shell">
+    <a asp-controller="JobDescription" asp-action="Index" class="sr-back-link">‹ Quay lại danh sách JD</a>
+
+    <span class="sr-eyebrow">Hồ sơ ứng viên</span>
+    <h2 class="sr-title">Ứng viên cho: @ViewBag.JobTitle</h2>
+    <p class="sr-subtitle mb-4">Tải CV lên để AI tự động bóc tách, chấm điểm và gợi ý câu hỏi phỏng vấn theo đúng JD này.</p>
+
+    <div id="alertBox"></div>
+
+    <div class="row g-3 mb-1">
+        <div class="col-lg-6">
+            <div class="sr-card sr-panel sr-panel--filter h-100">
+                <span class="sr-panel__label">Tìm &amp; sắp xếp</span>
+                <form method="get" asp-action="Index" class="row g-2">
+                    <input type="hidden" name="jobDescriptionId" value="@jobDescriptionId" />
+                    <div class="col-sm-6">
+                        <input type="text" name="searchTerm" class="form-control" placeholder="Tìm theo tên ứng viên..." value="@currentSearch" />
+                    </div>
+                    <div class="col-sm-4">
+                        <select name="sortBy" class="form-select" onchange="this.form.submit()">
+                            <option value="" selected="@(string.IsNullOrEmpty(currentSort) ? "selected" : null)">Sắp xếp mặc định</option>
+                            <option value="score_asc" selected="@(currentSort == "score_asc" ? "selected" : null)">Điểm: Thấp đến Cao</option>
+                            <option value="score_desc" selected="@(currentSort == "score_desc" ? "selected" : null)">Điểm: Cao đến Thấp</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-2">
+                        <button type="submit" class="sr-btn sr-btn--ghost sr-btn--block">Lọc</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        @if (canEdit)
+        {
+            <div class="col-lg-6">
+
+                <div class="sr-card sr-panel sr-panel--intake h-100">
+                    <span class="sr-panel__label">Nộp CV mới &middot; AI sẽ tự động chấm điểm</span>
+                    <form id="uploadForm" class="row g-2" enctype="multipart/form-data">
+                        <input type="hidden" name="JobDescriptionId" id="jobDescriptionId" value="@jobDescriptionId" />
+                        <div class="col-sm-5">
+                            <input type="text" name="FullName" class="form-control" placeholder="Họ tên ứng viên" required />
+                        </div>
+                        <div class="col-sm-4">
+                            <input type="file" name="CvFile" class="form-control" accept=".pdf,.docx" required />
+                        </div>
+                        <div class="col-sm-3">
+                            <button type="submit" class="sr-btn sr-btn--signal sr-btn--block">Tải lên &amp; AI</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div class="sr-card sr-panel sr-panel--intake h-100">
+                <span class="sr-panel__label">Nộp CV hàng loạt &middot; AI sẽ tự động chấm điểm từng file</span>
+                <form id="bulkUploadForm" class="row g-2">
+                    <input type="hidden" name="jobDescriptionId" value="@jobDescriptionId" />
+                    <div class="col-sm-9">
+                        <input type="file" name="cvFiles" id="cvFiles" class="form-control"
+                               accept=".pdf,.docx" multiple required />
+                        <div class="sr-counter mt-1" id="fileCountHint"></div>
+                    </div>
+                    <div class="col-sm-3">
+                        <button type="submit" class="sr-btn sr-btn--signal sr-btn--block" id="bulkSubmitBtn">
+                            Tải lên &amp; AI
+                        </button>
+                    </div>
+                </form>
+                <div class="mt-2" id="bulkProgressWrap" style="display:none;">
+                    <div class="progress"><div class="progress-bar" id="bulkProgressBar" style="width:0%"></div></div>
+                    <div class="sr-counter mt-1" id="bulkProgressText"></div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mt-4 mb-2">
+        <h3 class="sr-section-title mb-0">Danh sách ứng viên</h3>
+        <button type="button" class="sr-btn sr-btn--signal sr-btn--sm" id="compareTopBtn">
+            So sánh ứng viên điểm cao
+        </button>
+    </div>
+
+    <div id="compareContainer" class="mb-4"></div>
+
+    <div class="sr-table-wrap">
+        <table class="sr-table" id="candidatesTable">
+            <thead>
+                <tr>
+                    <th>Họ tên</th>
+                    <th>Điểm</th>
+                    <th>Trạng thái</th>
+                    <th>Ngày nộp</th>
+                    <th class="text-end" style="width: 200px;">Hành động</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model == null || !Model.Any())
+                {
+                    <tr>
+                        <td colspan="5" class="sr-empty-row">Không tìm thấy ứng viên nào phù hợp.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var c in Model)
+                    {
+                        <tr data-id="@c.Id" data-status="@c.Status">
+                            <td data-label="Họ tên" class="name-cell"><span class="sr-name">@c.FullName</span></td>
+                            <td data-label="Điểm" class="score-cell">
+                                @if (c.Score.HasValue)
+                                {
+                                    <span class="score-badge @ScoreClass(c.Score)">@c.Score</span>
+                                }
+                                else
+                                {
+                                    <span class="sr-score-cell--empty">—</span>
+                                }
+                            </td>
+                            <td data-label="Trạng thái" class="status-cell">
+                                @if (c.Status == "Completed")
+                                {
+                                    <span class="sr-badge sr-badge--success">hoàn tất</span>
+                                }
+                                else if (c.Status == "Processing")
+                                {
+                                    <span class="sr-badge sr-badge--processing">đang xử lý</span>
+                                }
+                                else if (c.Status == "Failed")
+                                {
+                                    <span class="sr-badge sr-badge--danger">lỗi</span>
+                                }
+                                else
+                                {
+                                    <span class="sr-badge sr-badge--neutral">@c.Status</span>
+                                }
+                            </td>
+                            <td data-label="Ngày nộp"><span class="sr-timestamp">@c.CreatedAt.ToString("dd/MM/yyyy HH:mm")</span></td>
+                            <td data-label="Hành động" class="text-end">
+                                <div class="d-flex gap-2 justify-content-end">
+                                    <a asp-action="Details" asp-route-id="@c.Id" class="sr-btn sr-btn--ghost sr-btn--sm">Chi tiết</a>
+
+                                    @if (canEdit)
+                                    {
+                                        <form asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Bạn có chắc chắn muốn xóa ứng viên này cùng toàn bộ dữ liệu phỏng vấn liên quan không?');">
+                                            <input type="hidden" name="id" value="@c.Id" />
+                                            <input type="hidden" name="jobDescriptionId" value="@jobDescriptionId" />
+                                            <button type="submit" class="sr-btn sr-btn--outline-danger sr-btn--sm">Xóa</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (totalPages > 1)
+    {
+        <nav aria-label="Page navigation" class="sr-pagination">
+            <ul class="pagination justify-content-center">
+                <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                    <a class="page-link" asp-action="Index"
+                       asp-route-jobDescriptionId="@jobDescriptionId"
+                       asp-route-searchTerm="@currentSearch"
+                       asp-route-sortBy="@currentSort"
+                       asp-route-page="@(currentPage - 1)">Trước</a>
+                </li>
+
+                @for (int i = 1; i <= totalPages; i++)
+                {
+                    <li class="page-item @(currentPage == i ? "active" : "")">
+                        <a class="page-link" asp-action="Index"
+                           asp-route-jobDescriptionId="@jobDescriptionId"
+                           asp-route-searchTerm="@currentSearch"
+                           asp-route-sortBy="@currentSort"
+                           asp-route-page="@i">@i</a>
+                    </li>
+                }
+
+                <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                    <a class="page-link" asp-action="Index"
+                       asp-route-jobDescriptionId="@jobDescriptionId"
+                       asp-route-searchTerm="@currentSearch"
+                       asp-route-sortBy="@currentSort"
+                       asp-route-page="@(currentPage + 1)">Sau</a>
+                </li>
+            </ul>
+        </nav>
+    }
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.0/dist/browser/signalr.min.js"></script>
+    <script src="~/js/signalr-client.js"></script>
+}
+
+@if (canEdit)
+{
+    <script>
+    (function () {
+        const CONCURRENCY = 2; // số file xử lý song song cùng lúc, tránh làm quá tải AI service
+
+        const cvInput = document.getElementById('cvFiles');
+        const hint = document.getElementById('fileCountHint');
+        const form = document.getElementById('bulkUploadForm');
+        const btn = document.getElementById('bulkSubmitBtn');
+        const progressWrap = document.getElementById('bulkProgressWrap');
+        const progressBar = document.getElementById('bulkProgressBar');
+        const progressText = document.getElementById('bulkProgressText');
+
+        cvInput.addEventListener('change', function () {
+            hint.textContent = this.files.length > 0 ? `Đã chọn ${this.files.length} file` : '';
+        });
+
+        // Suy ra tên ứng viên từ tên file: "nguyen_van_a_cv.pdf" -> "nguyen van a cv"
+        function guessFullName(fileName) {
+            const base = fileName.replace(/\.[^/.]+$/, '');
+            const cleaned = base.replace(/[_\-]+/g, ' ').trim();
+            return cleaned.length > 0 ? cleaned : 'Ứng viên chưa đặt tên';
+        }
+
+        async function uploadOne(file, jobDescriptionId) {
+            const formData = new FormData();
+            formData.append('JobDescriptionId', jobDescriptionId);
+            formData.append('FullName', guessFullName(file.name));
+            formData.append('CvFile', file);
+
+            const res = await fetch('/api/candidates/upload', {
+                method: 'POST',
+                body: formData
+            });
+
+            let body = null;
+            try { body = await res.json(); } catch { /* ignore */ }
+
+            return { fileName: file.name, ok: res.ok, status: res.status, body };
+        }
+
+        // Chạy song song có giới hạn (worker pool) để không gửi 20 request cùng lúc
+        async function runWithConcurrency(files, jobDescriptionId, limit, onEach) {
+            const queue = [...files];
+            let done = 0;
+
+            async function worker() {
+                while (queue.length > 0) {
+                    const file = queue.shift();
+                    const result = await uploadOne(file, jobDescriptionId);
+                    done++;
+                    onEach(result, done, files.length);
+                }
+            }
+
+            const workers = Array.from({ length: Math.min(limit, files.length) }, () => worker());
+            await Promise.all(workers);
+        }
+
+        form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const files = Array.from(cvInput.files);
+            if (files.length === 0) return;
+
+            const jobDescriptionId = form.jobDescriptionId.value;
+
+            btn.disabled = true;
+            btn.textContent = 'Đang tải lên...';
+            progressWrap.style.display = 'block';
+            progressBar.style.width = '0%';
+            progressText.textContent = `0 / ${files.length} file`;
+
+            const errors = [];
+
+            await runWithConcurrency(files, jobDescriptionId, CONCURRENCY, (result, done, total) => {
+                const pct = Math.round((done / total) * 100);
+                progressBar.style.width = pct + '%';
+                progressText.textContent = `${done} / ${total} file`;
+
+                if (!result.ok) {
+                    const msg = result.status === 403
+                        ? 'Bạn không có quyền nộp CV.'
+                        : (result.body?.error || 'Lỗi không xác định');
+                    errors.push(`${result.fileName}: ${msg}`);
+                }
+            });
+
+            btn.disabled = false;
+            btn.textContent = 'Tải lên & AI';
+            form.reset();
+            hint.textContent = '';
+
+            if (errors.length > 0) {
+                alert('Một số CV tải lên thất bại:\n' + errors.join('\n'));
+            }
+
+            location.reload(); // để bảng candidates hiện các dòng vừa xử lý xong
+        });
+    })();
+    </script>
+}
+
+<script>
+(function () {
+    const compareBtn = document.getElementById('compareTopBtn');
+    const compareContainer = document.getElementById('compareContainer');
+    const jobDescriptionId = @jobDescriptionId;
+
+    compareBtn.addEventListener('click', async function () {
+        // Nếu bảng so sánh đang mở thì bấm lại để đóng
+        if (compareContainer.innerHTML.trim() !== '') {
+            compareContainer.innerHTML = '';
+            return;
+        }
+
+        compareBtn.disabled = true;
+        const originalText = compareBtn.textContent;
+        compareBtn.textContent = 'Đang tải...';
+
+        try {
+            const res = await fetch(`/Candidate/CompareTop?jobDescriptionId=${jobDescriptionId}&top=10`);
+            if (!res.ok) {
+                alert('Không thể tải dữ liệu so sánh.');
+                return;
+            }
+            compareContainer.innerHTML = await res.text();
+            compareContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            const closeBtn = document.getElementById('closeCompareBtn');
+            if (closeBtn) {
+                closeBtn.addEventListener('click', () => {
+                    compareContainer.innerHTML = '';
+                });
+            }
+        } catch (err) {
+            alert('Có lỗi xảy ra khi tải dữ liệu so sánh.');
+        } finally {
+            compareBtn.disabled = false;
+            compareBtn.textContent = originalText;
+        }
+    });
+})();
+</script>

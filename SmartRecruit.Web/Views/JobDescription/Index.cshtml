@@ -1,0 +1,290 @@
+@model SmartRecruit.Web.Models.JobDescriptionIndexViewModel
+@{
+    ViewData["Title"] = "Mô tả công việc (JD)";
+    bool canEdit = User.IsInRole("Admin") || User.IsInRole("Recruiter");
+
+    string SortLabel(string key) => key switch
+    {
+        "newest" => "Mới nhất",
+        "oldest" => "Cũ nhất",
+        "candidates_desc" => "Nhiều ứng viên nhất",
+        "candidates_asc" => "Ít ứng viên nhất",
+        "title_asc" => "Tên A → Z",
+        _ => key
+    };
+
+    // Windowed pagination: luôn hiện trang đầu/cuối + 2 trang quanh trang hiện tại, còn lại rút gọn "…"
+    var pagesToShow = new List<int?>();
+    const int window = 2;
+    for (var p = 1; p <= Model.TotalPages; p++)
+    {
+        if (p == 1 || p == Model.TotalPages || (p >= Model.Page - window && p <= Model.Page + window))
+        {
+            pagesToShow.Add(p);
+        }
+        else if (pagesToShow.Count > 0 && pagesToShow[^1] != null)
+        {
+            pagesToShow.Add(null); // dấu "…"
+        }
+    }
+}
+
+<div class="sr-shell">
+    <div class="sr-header-row">
+        <div>
+            <span class="sr-eyebrow">Quản lý tuyển dụng</span>
+            <h2 class="sr-title">Mô tả công việc (JD)</h2>
+            <p class="sr-subtitle mb-0">Mỗi JD là một hồ sơ đánh giá — ứng viên được AI chấm điểm theo đúng bản mô tả bên dưới.</p>
+        </div>
+        @if (canEdit)
+        {
+            <a asp-action="Index" asp-route-search="@Model.Search" asp-route-sort="@Model.Sort"
+               asp-route-page="@Model.Page" asp-route-pageSize="@Model.PageSize"
+               class="sr-btn sr-btn--primary">
+                <i class="fa-solid fa-plus"></i> Tạo JD mới
+            </a>
+        }
+    </div>
+
+    <form method="get" asp-action="Index" class="sr-toolbar">
+        <div class="sr-search">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" name="search" value="@Model.Search"
+                   placeholder="Tìm theo tên vị trí…" class="sr-search-input" />
+        </div>
+
+        <div class="sr-sort">
+            <label for="sortSelect" class="sr-sort-label">Sắp xếp</label>
+            <select id="sortSelect" name="sort" class="sr-select" onchange="this.form.submit()">
+                <option value="newest" selected="@(Model.Sort == "newest" ? "selected" : null)">Mới nhất</option>
+                <option value="oldest" selected="@(Model.Sort == "oldest" ? "selected" : null)">Cũ nhất</option>
+                <option value="candidates_desc" selected="@(Model.Sort == "candidates_desc" ? "selected" : null)">Nhiều ứng viên nhất</option>
+                <option value="candidates_asc" selected="@(Model.Sort == "candidates_asc" ? "selected" : null)">Ít ứng viên nhất</option>
+                <option value="title_asc" selected="@(Model.Sort == "title_asc" ? "selected" : null)">Tên A → Z</option>
+            </select>
+        </div>
+
+        <button type="submit" class="sr-btn sr-btn--ghost sr-btn--sm">Lọc</button>
+
+        @if (!string.IsNullOrWhiteSpace(Model.Search))
+        {
+            <a asp-action="Index" asp-route-sort="@Model.Sort" class="sr-btn sr-btn--outline-danger sr-btn--sm">Xoá tìm kiếm</a>
+        }
+    </form>
+
+    <div class="sr-result-info">
+        <span>
+            @Model.TotalCount kết quả
+            @if (!string.IsNullOrWhiteSpace(Model.Search))
+            {
+                <text>cho “@Model.Search”</text>
+            }
+        </span>
+        <span class="sr-sort-current">sắp xếp: @SortLabel(Model.Sort)</span>
+    </div>
+
+    <div class="sr-table-wrap">
+        <table class="sr-table">
+            <thead>
+                <tr>
+                    <th>Vị trí</th>
+                    <th>Ứng viên</th>
+                    <th>Ngày tạo</th>
+                    @if (canEdit)
+                    {
+                        <th class="text-end">Hành động</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Items.Any())
+                {
+                    <tr>
+                        <td colspan="@(canEdit ? 4 : 3)" class="sr-empty-row">
+                            @if (!string.IsNullOrWhiteSpace(Model.Search))
+                            {
+                                <text>Không tìm thấy JD nào khớp với "<strong>@Model.Search</strong>".</text>
+                            }
+                            else
+                            {
+                                <text>Chưa có mô tả công việc nào. Bắt đầu bằng cách tạo JD mới.</text>
+                            }
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var job in Model.Items)
+                    {
+                        <tr class="@(Model.Form.Id == job.Id ? "is-editing-row" : "")">
+                            <td data-label="Vị trí">
+                                <a asp-controller="Candidate" asp-action="Index" asp-route-jobDescriptionId="@job.Id" class="sr-job-title">
+                                    @job.Title
+                                </a>
+                            </td>
+                            <td data-label="Ứng viên">
+                                @if (job.CandidateCount == 0)
+                                {
+                                    <a asp-controller="Candidate" asp-action="Index" asp-route-jobDescriptionId="@job.Id" class="sr-candidate-empty">
+                                        Chưa có
+                                    </a>
+                                }
+                                else
+                                {
+                                    <a asp-controller="Candidate" asp-action="Index" asp-route-jobDescriptionId="@job.Id" class="sr-candidate-link">
+                                        @job.CandidateCount ứng viên
+                                    </a>
+                                }
+                            </td>
+                            <td data-label="Ngày tạo"><span class="sr-timestamp">@job.CreatedAt.ToString("dd/MM/yyyy")</span></td>
+                            @if (canEdit)
+                            {
+                                <td data-label="Hành động" class="text-end">
+                                    <div class="d-flex gap-2 justify-content-end">
+                                        <a asp-action="Index" asp-route-edit="@job.Id"
+                                           asp-route-search="@Model.Search" asp-route-sort="@Model.Sort"
+                                           asp-route-page="@Model.Page" asp-route-pageSize="@Model.PageSize"
+                                           class="sr-icon-btn" title="Sửa" aria-label="Sửa">
+                                            <i class="fa-solid fa-pen-to-square"></i>
+                                        </a>
+                                        <form asp-action="Delete" asp-route-id="@job.Id" method="post" class="d-inline"
+                                              onsubmit="return confirm('Xoá JD này?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="sr-icon-btn sr-icon-btn--danger" title="Xoá" aria-label="Xoá">
+                                                <i class="fa-solid fa-trash-can"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            }
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <nav class="sr-pagination" aria-label="Phân trang">
+            @if (Model.HasPrevious)
+            {
+                <a class="sr-page-link" asp-action="Index"
+                   asp-route-search="@Model.Search" asp-route-sort="@Model.Sort"
+                   asp-route-pageSize="@Model.PageSize" asp-route-page="@(Model.Page - 1)">‹ Trước</a>
+            }
+            else
+            {
+                <span class="sr-page-link is-disabled">‹ Trước</span>
+            }
+
+            @foreach (var p in pagesToShow)
+            {
+                if (p is null)
+                {
+                    <span class="sr-page-ellipsis">…</span>
+                }
+                else if (p == Model.Page)
+                {
+                    <span class="sr-page-link is-active">@p</span>
+                }
+                else
+                {
+                    <a class="sr-page-link" asp-action="Index"
+                       asp-route-search="@Model.Search" asp-route-sort="@Model.Sort"
+                       asp-route-pageSize="@Model.PageSize" asp-route-page="@p">@p</a>
+                }
+            }
+
+            @if (Model.HasNext)
+            {
+                <a class="sr-page-link" asp-action="Index"
+                   asp-route-search="@Model.Search" asp-route-sort="@Model.Sort"
+                   asp-route-pageSize="@Model.PageSize" asp-route-page="@(Model.Page + 1)">Sau ›</a>
+            }
+            else
+            {
+                <span class="sr-page-link is-disabled">Sau ›</span>
+            }
+        </nav>
+    }
+
+    @if (canEdit)
+    {
+        <div class="sr-form-shell">
+            <div class="sr-card sr-panel">
+                <span class="sr-panel__label">@(Model.IsEditing ? "Chỉnh sửa JD" : "Tạo JD mới")</span>
+
+                <form asp-action="Save" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Form.Id" />
+                    <input type="hidden" name="search" value="@Model.Search" />
+                    <input type="hidden" name="sort" value="@Model.Sort" />
+                    <input type="hidden" name="page" value="@Model.Page" />
+                    <input type="hidden" name="pageSize" value="@Model.PageSize" />
+
+                    <div class="sr-form-group">
+                        <label asp-for="Form.Title" class="sr-label">Tên vị trí</label>
+                        <input asp-for="Form.Title" class="form-control" placeholder="VD: Backend developer (.NET)" />
+                        <span asp-validation-for="Form.Title" class="text-danger small"></span>
+                    </div>
+
+                    <div class="sr-form-group">
+                        <label asp-for="Form.Content" class="sr-label">Mô tả công việc</label>
+                        <textarea asp-for="Form.Content" class="form-control" id="jdContent"
+                                  placeholder="Yêu cầu kinh nghiệm, công nghệ, cấp bậc…"></textarea>
+                        <span asp-validation-for="Form.Content" class="text-danger small"></span>
+                        <div class="sr-field-foot">
+                            <span></span>
+                            <span class="sr-counter" id="jdContentCount">0 ký tự</span>
+                        </div>
+                    </div>
+
+                    @if (Model.IsEditing)
+                    {
+                        <div class="sr-meta-row">
+                            <span class="sr-meta-chip"><i class="fa-solid fa-calendar"></i> Tạo lúc @Model.Form.CreatedAt.ToString("dd/MM/yyyy")</span>
+                            <span class="sr-meta-chip"><i class="fa-solid fa-users"></i> @Model.Form.CandidateCount ứng viên đã ứng tuyển</span>
+                        </div>
+                    }
+
+                    <div class="sr-form-actions">
+                        <button type="submit" class="sr-btn sr-btn--primary">Lưu JD</button>
+                        <a asp-action="Index" asp-route-search="@Model.Search" asp-route-sort="@Model.Sort"
+                           asp-route-page="@Model.Page" asp-route-pageSize="@Model.PageSize"
+                           class="sr-btn sr-btn--ghost">Huỷ</a>
+                    </div>
+                </form>
+            </div>
+
+            <aside class="sr-card sr-aside">
+                <span class="sr-aside-eyebrow">GỢI Ý CHO AI</span>
+                <h6>Viết JD dễ chấm điểm hơn</h6>
+                <ul class="sr-tip-list">
+                    <li>Liệt kê công nghệ cụ thể</li>
+                    <li>Nêu rõ số năm kinh nghiệm</li>
+                    <li>Ghi rõ cấp bậc (junior/senior)</li>
+                </ul>
+                <p class="sr-aside-note">JD càng cụ thể, điểm AI chấm càng chính xác.</p>
+            </aside>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var textarea = document.getElementById('jdContent');
+            var counter = document.getElementById('jdContentCount');
+            if (!textarea || !counter) return;
+
+            function updateCount() {
+                var len = textarea.value.length;
+                counter.textContent = len + ' ký tự';
+                counter.classList.toggle('is-empty', len === 0);
+            }
+            updateCount();
+            textarea.addEventListener('input', updateCount);
+        })();
+    </script>
+}

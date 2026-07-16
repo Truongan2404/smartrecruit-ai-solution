@@ -1,0 +1,345 @@
+/* ==========================================================================
+   smartrecruit-layout.css
+   CSS RIÊNG cho khung layout (sidebar + header). Toàn bộ selector đều bắt đầu
+   bằng .app-container / .sidebar / .app-header / .app-body nên KHÔNG đè lên
+   class của các trang khác (sr-card, score-badge, compare-card...).
+   Load file này SAU site.css / smartrecruit-theme.css / smartrecruit.css.
+   ========================================================================== */
+
+:root {
+    --srl-ink: #12172B;
+    --srl-ink-soft: #1B2140;
+    --srl-ink-line: #262C4A;
+    --srl-ink-muted: #8B91A8;
+    --srl-ink-text: #E6E8F0;
+
+    --srl-primary: #3557FF;
+    --srl-primary-soft: rgba(53, 87, 255, 0.16);
+    --srl-teal: #0EA5A4;
+
+    --srl-bg: #F5F6FA;
+    --srl-border: #E4E6EE;
+    --srl-text: #101323;
+    --srl-text-soft: #5B6178;
+
+    --srl-sidebar-w: 260px;
+    --srl-header-h: 60px;
+}
+
+/* ---- Khung tổng ---- */
+
+.app-container {
+    display: flex;
+    min-height: 100vh;
+    background: var(--srl-bg);
+}
+
+/* ---- Sidebar ---- */
+
+.sidebar {
+    width: var(--srl-sidebar-w);
+    flex-shrink: 0;
+    background: var(--srl-ink);
+    display: flex;
+    flex-direction: column;
+    padding: 20px 16px;
+}
+
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 6px;
+    margin-bottom: 22px;
+}
+
+.sidebar-brand .mark {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: 9px;
+    background: linear-gradient(135deg, var(--srl-primary), var(--srl-teal));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    font-size: 13px;
+    color: #fff;
+}
+
+.sidebar-brand .word {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+}
+
+.sidebar-brand .word small {
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--srl-ink-muted);
+}
+
+.sidebar-group-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--srl-ink-muted);
+    padding: 0 10px;
+    margin-bottom: 10px;
+}
+
+.sidebar-scroll {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding-left: 20px;
+    overflow-y: auto;
+}
+
+/* Đường kẻ dọc nối các mục nav, gợi hành trình xử lý ứng viên */
+.sidebar-scroll::before {
+    content: "";
+    position: absolute;
+    left: 7px;
+    top: 8px;
+    bottom: 8px;
+    width: 1px;
+    background: var(--srl-ink-line);
+}
+
+.sidebar-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    color: var(--srl-ink-muted);
+    font-family: 'Inter', sans-serif;
+    font-size: 13.5px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-link::before {
+    content: "";
+    position: absolute;
+    left: -17px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--srl-ink-line);
+    transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.sidebar-link i {
+    font-size: 15px;
+    width: 16px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.sidebar-link:hover {
+    background: var(--srl-ink-soft);
+    color: var(--srl-ink-text);
+}
+
+.sidebar-link.active {
+    background: var(--srl-primary-soft);
+    color: #fff;
+    font-weight: 600;
+}
+
+.sidebar-link.active::before {
+    background: var(--srl-primary);
+    transform: translateY(-50%) scale(1.15);
+}
+
+.sidebar-footer {
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--srl-ink-line);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sidebar-footer .avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--srl-primary);
+    color: #fff;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.sidebar-footer__text {
+    font-family: 'Inter', sans-serif;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--srl-ink-text);
+    line-height: 1.4;
+}
+
+.sidebar-footer__text small {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    font-weight: 400;
+    color: var(--srl-ink-muted);
+}
+
+.sidebar-footer .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #22c55e;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
+}
+
+/* ---- Cột nội dung ---- */
+
+.main-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ---- Header / breadcrumb ---- */
+
+.app-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    height: var(--srl-header-h);
+    background: #fff;
+    border-bottom: 1px solid var(--srl-border);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 24px;
+}
+
+.app-breadcrumb {
+    flex: 1;
+    position: relative;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    color: var(--srl-text-soft);
+    padding-bottom: 21px;
+}
+
+.app-breadcrumb .sep {
+    margin: 0 6px;
+    color: #C7CAD6;
+}
+
+.app-breadcrumb .current {
+    color: var(--srl-text);
+    font-weight: 600;
+}
+
+/* Gạch tín hiệu dưới breadcrumb — chi tiết nhận diện riêng của layout */
+.app-breadcrumb::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 120px;
+    max-width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, var(--srl-primary), var(--srl-teal));
+}
+
+.app-header__actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.app-icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--srl-text-soft);
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.app-icon-btn:hover {
+    background: var(--srl-bg);
+    color: var(--srl-text);
+}
+
+/* ---- Vùng nội dung chính ---- */
+
+.app-body {
+    flex: 1;
+    padding: 24px;
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+@media (max-width: 991.98px) {
+    .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 1050;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+        box-shadow: 0 0 0 0 rgba(0, 0, 0, 0);
+    }
+
+    .sidebar.show {
+        transform: translateX(0);
+        box-shadow: 40vw 0 0 0 rgba(0, 0, 0, 0.35);
+    }
+}
+
+@media (max-width: 575.98px) {
+    .app-body {
+        padding: 16px;
+    }
+
+    .app-header {
+        padding: 0 16px;
+    }
+
+    .app-breadcrumb {
+        font-size: 11.5px;
+    }
+}
+
+

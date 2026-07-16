@@ -1,0 +1,153 @@
+@model List<SmartRecruit.Web.Models.UserListItemViewModel>
+@{
+    ViewData["Title"] = "Quản trị hệ thống - Người dùng";
+    var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+}
+
+<div class="sr-page-header">
+    <div>
+        <div class="sr-breadcrumb">Quản trị hệ thống</div>
+        <h1>Người dùng</h1>
+    </div>
+    <a class="sr-btn sr-btn--primary" asp-action="Create">
+        + Mời người dùng
+    </a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="sr-alert sr-alert--success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="sr-alert sr-alert--error">@TempData["Error"]</div>
+}
+
+<div class="sr-table-wrap">
+    <table class="sr-table">
+        <thead>
+            <tr>
+                <th>Người dùng</th>
+                <th>Vai trò</th>
+                <th>Trạng thái</th>
+                <th>Đăng nhập gần nhất</th>
+                <th class="text-end">Hành động</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Any())
+            {
+                <tr>
+                    <td colspan="5" class="sr-empty-row">Chưa có người dùng nào trong hệ thống.</td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var u in Model)
+                {
+                    var roleBadgeClass = u.Role switch
+                    {
+                        "Admin" => "sr-role-badge--admin",
+                        "Recruiter" => "sr-role-badge--recruiter",
+                        _ => "sr-role-badge--viewer"
+                    };
+                    var roleLabel = u.Role switch
+                    {
+                        "Admin" => "Admin",
+                        "Recruiter" => "Nhà tuyển dụng",
+                        _ => "Chỉ xem"
+                    };
+                    var isSelf = u.Id == currentUserId;
+
+                    <tr>
+                        <td>
+                            <div class="sr-user-cell">
+                                <span class="sr-user-avatar">@(u.FullName.Length > 0 ? u.FullName[0].ToString().ToUpper() : "?")</span>
+                                <div>
+                                    <strong>@u.FullName</strong>
+                                    <span class="sr-user-email">@u.Email</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            @if (isSelf)
+                            {
+                                <span class="sr-role-badge @roleBadgeClass">@roleLabel</span>
+                            }
+                            else
+                            {
+                                <form asp-action="ChangeRole" method="post" class="sr-inline-form">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="userId" value="@u.Id" />
+                                    <select name="newRole" class="sr-role-select @roleBadgeClass"
+                                            onchange="this.form.submit()">
+                                        <option value="Admin" selected="@(u.Role == "Admin")">Admin</option>
+                                        <option value="Recruiter" selected="@(u.Role == "Recruiter")">Nhà tuyển dụng</option>
+                                        <option value="Viewer" selected="@(u.Role == "Viewer")">Chỉ xem</option>
+                                    </select>
+                                </form>
+                            }
+                        </td>
+                        <td>
+                            @if (u.IsLocked)
+                            {
+                                <span class="sr-status-badge sr-status-badge--locked">
+                                    <span class="sr-status-dot"></span> Đã khóa
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="sr-status-badge sr-status-badge--active">
+                                    <span class="sr-status-dot"></span> Hoạt động
+                                </span>
+                            }
+                        </td>
+                        <td>
+                            <span class="sr-last-login">
+                                @(u.LastLoginAt.HasValue ? u.LastLoginAt.Value.ToString("dd/MM/yyyy HH:mm") : "Chưa đăng nhập")
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <div class="sr-action-cell">
+                                <a asp-action="Edit" asp-route-id="@u.Id" class="sr-icon-btn" title="Chỉnh sửa thông tin">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </a>
+
+                                @if (!isSelf)
+                                {
+                                    <a asp-action="ResetPassword" asp-route-id="@u.Id" class="sr-icon-btn" title="Đặt lại mật khẩu">
+                                        <i class="fa-solid fa-key"></i>
+                                    </a>
+
+                                    <form asp-action="ToggleLock" method="post" class="sr-inline-form">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="userId" value="@u.Id" />
+                                        <button type="submit" class="sr-icon-btn"
+                                                title="@(u.IsLocked ? "Mở khóa" : "Khóa tài khoản")"
+                                                onclick="return confirm('@(u.IsLocked ? "Mở khóa" : "Khóa") tài khoản @u.FullName?');">
+                                            <i class="fa-solid @(u.IsLocked ? "fa-lock-open" : "fa-lock")"></i>
+                                        </button>
+                                    </form>
+
+                                    <form asp-action="Delete" asp-route-id="@u.Id" method="post" class="sr-inline-form"
+                                          onsubmit="return confirm('Xóa vĩnh viễn tài khoản @u.FullName? Hành động này không thể hoàn tác.');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="sr-icon-btn sr-icon-btn--danger" title="Xóa tài khoản">
+                                            <i class="fa-solid fa-trash-can"></i>
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="sr-icon-btn sr-icon-btn--disabled" title="Không thể tự khóa/xóa chính mình">
+                                        <i class="fa-solid fa-lock"></i>
+                                    </span>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>

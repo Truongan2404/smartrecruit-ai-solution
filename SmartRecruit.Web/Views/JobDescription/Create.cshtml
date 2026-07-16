@@ -1,0 +1,76 @@
+@model SmartRecruit.Web.Models.JobDescriptionViewModel
+@{
+    ViewData["Title"] = "Tạo JD mới";
+}
+
+<div class="sr-shell" style="max-width: 1080px;">
+    <a asp-action="Index" class="sr-back-link">‹ Quay lại danh sách</a>
+
+    <span class="sr-eyebrow">Hồ sơ mô tả công việc</span>
+    <h2 class="sr-title">Tạo mô tả công việc mới</h2>
+    <p class="sr-subtitle">Nội dung bên dưới sẽ được AI dùng làm tiêu chuẩn duy nhất để chấm điểm mọi ứng viên nộp vào vị trí này.</p>
+
+    <div class="sr-form-shell">
+        <div class="sr-card sr-panel">
+            <form asp-action="Create" method="post" id="jdForm">
+                @Html.AntiForgeryToken()
+
+                <div class="sr-form-group">
+                    <label asp-for="Title" class="sr-label"></label>
+                    <input asp-for="Title" class="form-control" placeholder="VD: Backend Developer (.NET) — Senior" autocomplete="off" />
+                    <span asp-validation-for="Title" class="text-danger"></span>
+                </div>
+
+                <div class="sr-form-group">
+                    <label asp-for="Content" class="sr-label"></label>
+                    <textarea asp-for="Content" class="form-control" id="jdContent"
+                              placeholder="Dán toàn bộ nội dung JD tại đây: trách nhiệm công việc, yêu cầu kỹ năng, số năm kinh nghiệm, công nghệ sử dụng..."></textarea>
+                    <span asp-validation-for="Content" class="text-danger"></span>
+                    <div class="sr-field-foot">
+                        <span></span>
+                        <span class="sr-counter" id="jdCounter">0 từ</span>
+                    </div>
+                </div>
+
+                <div class="sr-form-actions">
+                    <button type="submit" class="sr-btn sr-btn--primary">Lưu JD</button>
+                    <a asp-action="Index" class="sr-btn sr-btn--ghost">Huỷ</a>
+                </div>
+            </form>
+        </div>
+
+        <aside class="sr-card sr-aside">
+            <span class="sr-aside-eyebrow">// gợi ý cho AI chấm điểm chính xác hơn</span>
+            <h6>JD càng cụ thể, điểm càng đáng tin</h6>
+            <ul class="sr-tip-list">
+                <li>Mô tả rõ trách nhiệm công việc chính, không chỉ chức danh</li>
+                <li>Tách riêng kỹ năng <strong>bắt buộc</strong> và kỹ năng <strong>ưu tiên</strong></li>
+                <li>Ghi rõ số năm kinh nghiệm tối thiểu</li>
+                <li>Nêu cụ thể công nghệ / stack (VD: .NET 8, PostgreSQL, Semantic Kernel)</li>
+                <li>Nêu cấp bậc (Junior / Mid / Senior) để AI hiệu chỉnh thang điểm</li>
+            </ul>
+            <p class="sr-aside-note">
+                <strong>Lưu ý:</strong> AI sẽ dùng đúng nguyên văn nội dung này làm ngữ cảnh chấm điểm — JD càng mơ hồ, điểm và nhận xét trả về càng chung chung.
+            </p>
+        </aside>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var textarea = document.getElementById('jdContent');
+            var counter = document.getElementById('jdCounter');
+
+            function updateCounter() {
+                var text = textarea.value.trim();
+                var words = text.length ? text.split(/\s+/).length : 0;
+                counter.textContent = words + ' từ';
+                counter.classList.toggle('is-empty', words === 0);
+            }
+
+            textarea.addEventListener('input', updateCounter);
+            updateCounter();
+        })();
+    </script>
+}

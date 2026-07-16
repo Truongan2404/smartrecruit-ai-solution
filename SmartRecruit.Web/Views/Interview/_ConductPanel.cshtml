@@ -1,0 +1,119 @@
+@model SmartRecruit.Web.Models.InterviewConductViewModel
+@{
+    bool readOnly = Model.Status != "Scheduled";
+
+    string RatingLabel(string r) => r switch
+    {
+        "Poor" => "Không đạt",
+        "Average" => "Trung bình",
+        "Good" => "Khá",
+        "Excellent" => "Xuất sắc",
+        _ => "Chưa chấm"
+    };
+
+    var askedCount = Model.Answers.Count(a => a.Asked);
+    var totalCount = Model.Answers.Count;
+    var progressPercent = totalCount > 0 ? (int)Math.Round(askedCount * 100.0 / totalCount) : 0;
+    // Vòng tròn tiến độ: chu vi hình tròn bán kính 26 ≈ 163.36
+    var ringCircumference = 163.36;
+    var ringOffset = ringCircumference - (ringCircumference * progressPercent / 100.0);
+}
+
+<div class="ix-conduct">
+    <div class="ix-conduct__head">
+        <div class="ix-ring" aria-hidden="true">
+            <svg width="64" height="64" viewBox="0 0 64 64">
+                <circle cx="32" cy="32" r="26" fill="none" stroke="var(--ix-border)" stroke-width="5" />
+                <circle cx="32" cy="32" r="26" fill="none" stroke="var(--ix-primary)" stroke-width="5"
+                        stroke-linecap="round" stroke-dasharray="@ringCircumference.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                        stroke-dashoffset="@ringOffset.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                        transform="rotate(-90 32 32)" />
+            </svg>
+            <span class="ix-ring__value">@progressPercent%</span>
+        </div>
+
+        <div class="ix-conduct__meta">
+            <h3 class="ix-conduct__name">@Model.CandidateName</h3>
+            <p class="ix-conduct__sub">
+                @Model.JobTitle &middot; @Model.ScheduledAt.ToString("dd/MM/yyyy HH:mm") &middot; @Model.Mode
+                @if (!string.IsNullOrEmpty(Model.InterviewerName))
+                {
+                    <text>&middot; @Model.InterviewerName phụ trách</text>
+                }
+            </p>
+            <p class="ix-conduct__progress-label">Đã hỏi @askedCount/@totalCount câu</p>
+        </div>
+    </div>
+
+    <form asp-controller="Interview" asp-action="Conduct" asp-route-id="@Model.SessionId" method="post">
+        @Html.AntiForgeryToken()
+
+        <div class="ix-checklist">
+            @if (!Model.Answers.Any())
+            {
+                <p class="ix-empty">Ứng viên này chưa có câu hỏi phỏng vấn nào được AI gợi ý.</p>
+            }
+            else
+            {
+                for (var i = 0; i < Model.Answers.Count; i++)
+                {
+                    var a = Model.Answers[i];
+                    <div class="ix-item @(a.Asked ? "ix-item--asked" : "")">
+                        <input type="hidden" name="Answers[@i].InterviewQuestionId" value="@a.InterviewQuestionId" />
+
+                        <label class="ix-item__asked">
+                            <input type="checkbox" name="Answers[@i].Asked" value="true" checked="@(a.Asked ? "checked" : null)" disabled="@(readOnly ? "disabled" : null)" />
+                            <span>Đã hỏi</span>
+                        </label>
+
+                        <p class="ix-item__question">@a.Question</p>
+                        <p class="ix-item__hint">Gợi ý đáp án: @a.SuggestedAnswer</p>
+
+                        <div class="ix-item__row">
+                            <div class="ix-form-group">
+                                <label class="ix-label">Câu trả lời thực tế / ghi chú</label>
+                                <textarea name="Answers[@i].ActualAnswerNote" class="form-control" readonly="@(readOnly ? "readonly" : null)">@a.ActualAnswerNote</textarea>
+                            </div>
+
+                            <div class="ix-form-group ix-form-group--rating">
+                                <label class="ix-label">Đánh giá</label>
+                                <select name="Answers[@i].Rating" class="form-select" disabled="@(readOnly ? "disabled" : null)">
+                                    @foreach (var r in new[] { "NotRated", "Poor", "Average", "Good", "Excellent" })
+                                    {
+                                        <option value="@r" selected="@(a.Rating == r ? "selected" : null)">@RatingLabel(r)</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+
+        <div class="ix-conclusion">
+            <span class="ix-panel-label">Kết luận buổi phỏng vấn</span>
+
+            <div class="ix-form-group">
+                <label class="ix-label">Đề xuất</label>
+                <select name="Recommendation" class="form-select" disabled="@(readOnly ? "disabled" : null)">
+                    <option value="Pending" selected="@(Model.Recommendation == "Pending" ? "selected" : null)">Chưa kết luận</option>
+                    <option value="Recommend" selected="@(Model.Recommendation == "Recommend" ? "selected" : null)">Đề xuất tuyển</option>
+                    <option value="Consider" selected="@(Model.Recommendation == "Consider" ? "selected" : null)">Cân nhắc</option>
+                    <option value="Reject" selected="@(Model.Recommendation == "Reject" ? "selected" : null)">Từ chối</option>
+                </select>
+            </div>
+
+            <div class="ix-form-group">
+                <label class="ix-label">Ghi chú tổng</label>
+                <textarea name="OverallNote" class="form-control" readonly="@(readOnly ? "readonly" : null)">@Model.OverallNote</textarea>
+            </div>
+
+            @if (!readOnly)
+            {
+                <div class="ix-form-actions">
+                    <button type="submit" class="ix-btn ix-btn--primary">Lưu kết quả &amp; hoàn tất</button>
+                </div>
+            }
+        </div>
+    </form>
+</div>

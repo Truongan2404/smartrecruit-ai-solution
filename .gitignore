@@ -1,0 +1,18 @@
+# Python
+smartrecruit-ai-service/venv/
+smartrecruit-ai-service/**/__pycache__/
+smartrecruit-ai-service/**/*.pyc
+smartrecruit-ai-service/.env
+smartrecruit-ai-service/app/storage/*
+!smartrecruit-ai-service/app/storage/.gitkeep
+
+# .NET
+SmartRecruit.Web/bin/
+SmartRecruit.Web/obj/
+SmartRecruit.Web/appsettings.Development.json
+
+# Chung
+.vs/
+*.user
+.DS_Store
+Thumbs.db
